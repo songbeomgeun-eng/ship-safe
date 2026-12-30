@@ -1,0 +1,1598 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SHIP-SAFE · 5-Deck 디지털 트윈 대피 시뮬레이터</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg-deep:#0A0F14; --panel:#101820; --panel-raised:#161F29;
+    --line:#293846; --line-soft:#1E2A35;
+    --text-primary:#E7EEF3; --text-muted:#7E92A3; --accent:#37C6C0;
+    --safe:#35C46B; --caution:#E8B84B; --high-risk:#E8823C;
+    --critical:#C23B3B; --fire:#E24C4C; --blocked:#5B6674;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--bg-deep);color:var(--text-primary);font-family:'IBM Plex Mono',ui-monospace,monospace;-webkit-font-smoothing:antialiased;}
+  .app{max-width:1400px;margin:0 auto;padding:18px 20px 32px;}
+
+  .topbar{display:flex;align-items:baseline;justify-content:space-between;gap:16px;padding-bottom:14px;border-bottom:1px solid var(--line);margin-bottom:16px;flex-wrap:wrap;}
+  .topbar__title{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;}
+  .topbar__title h1{font-family:'Big Shoulders Display',sans-serif;font-weight:700;font-size:32px;letter-spacing:0.5px;margin:0;}
+  .topbar__title p{margin:0;font-size:12px;color:var(--text-muted);}
+  .topbar__status{display:flex;align-items:center;gap:16px;font-size:12px;color:var(--text-muted);}
+  .status-dot{width:8px;height:8px;border-radius:50%;background:var(--safe);display:inline-block;margin-right:6px;animation:pulseDot 2.2s infinite;}
+  @keyframes pulseDot{0%{box-shadow:0 0 0 0 rgba(53,196,107,.55);}70%{box-shadow:0 0 0 6px rgba(53,196,107,0);}100%{box-shadow:0 0 0 0 rgba(53,196,107,0);}}
+
+  .disclaimer{font-size:10.5px;color:var(--text-muted);background:var(--panel);border:1px solid var(--line);padding:9px 12px;margin-bottom:16px;line-height:1.6;}
+
+  .deck-tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+  .deck-tab{padding:8px 14px;font-size:12px;border:1px solid var(--line);background:var(--panel);color:var(--text-muted);cursor:pointer;border-radius:2px;}
+  .deck-tab.active{border-color:var(--accent);color:var(--text-primary);background:var(--panel-raised);}
+  .deck-tab:hover{border-color:var(--accent);}
+
+  .page-tabs{display:flex;gap:8px;margin-bottom:14px;}
+  .page-tab{padding:9px 16px;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--text-muted);cursor:pointer;border-radius:2px;}
+  .page-tab.active{border-color:var(--accent);color:var(--accent);background:var(--panel-raised);}
+  .page-tab:hover{border-color:var(--accent);}
+
+  .grid{display:grid;grid-template-columns:1.5fr 1fr;gap:16px;align-items:start;}
+  @media (max-width:980px){.grid{grid-template-columns:1fr;}}
+
+  .deck-panel{background:var(--panel);border:1px solid var(--line);padding:14px 14px 10px;}
+  .deck-panel__head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;flex-wrap:wrap;gap:6px;}
+  .deck-panel__head h2{font-size:13px;font-weight:600;margin:0;}
+  .deck-panel__head span{font-size:10.5px;color:var(--text-muted);}
+  #deckMap{width:100%;height:auto;display:block;background:var(--panel-raised);border:1px solid var(--line-soft);}
+
+  .mode-row{display:flex;gap:14px;margin-top:10px;font-size:11.5px;color:var(--text-muted);flex-wrap:wrap;align-items:center;}
+  .mode-row label{display:flex;align-items:center;gap:5px;cursor:pointer;}
+  .mode-row .fire-params{display:flex;gap:8px;align-items:center;margin-left:auto;font-size:11px;}
+  .mode-row input[type=range]{width:90px;}
+
+  .legend{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line-soft);font-size:11px;color:var(--text-muted);}
+  .legend__item{display:flex;align-items:center;gap:6px;}
+  .legend__swatch{width:9px;height:9px;border-radius:2px;display:inline-block;}
+
+  .side-panel{display:flex;flex-direction:column;gap:12px;}
+  .panel{background:var(--panel);border:1px solid var(--line);padding:13px 15px;}
+  .panel h3{font-size:11.5px;font-weight:600;margin:0 0 10px;color:var(--text-muted);}
+
+  .coord-box{font-size:12px;line-height:1.8;}
+  .coord-box .empty{color:var(--text-muted);}
+  .coord-row{display:flex;justify-content:space-between;border-bottom:1px solid var(--line-soft);padding:3px 0;}
+  .coord-row:last-child{border-bottom:none;}
+  .coord-row b{color:var(--text-primary);font-weight:600;}
+
+  .fire-list{list-style:none;margin:0;padding:0;font-size:11.5px;}
+  .fire-list li{display:flex;justify-content:space-between;align-items:center;padding:5px 0;border-bottom:1px solid var(--line-soft);color:var(--text-muted);}
+  .fire-list li b{color:var(--fire);}
+  .fire-list button{font-size:10px;padding:3px 7px;}
+  .empty-note{font-size:11.5px;color:var(--text-muted);}
+
+  .score-row{display:flex;align-items:center;gap:8px;font-size:11.5px;margin-bottom:8px;}
+  .score-row .label{width:52px;color:var(--text-muted);}
+  .score-bar{flex:1;height:8px;background:var(--panel-raised);border:1px solid var(--line-soft);position:relative;overflow:hidden;}
+  .score-bar__fill{height:100%;transition:width .3s;}
+  .score-row .num{width:34px;text-align:right;}
+  .ai-explain{font-size:12px;line-height:1.6;color:var(--text-primary);background:var(--panel-raised);border:1px solid var(--line-soft);padding:9px 11px;margin-top:6px;}
+
+  .route-text{font-size:11.5px;line-height:1.9;word-break:break-all;color:var(--text-primary);}
+  .route-text .seg{color:var(--accent);}
+  .route-none{color:var(--fire);font-weight:600;font-size:12.5px;}
+  .route-cost{font-size:11px;color:var(--text-muted);margin-top:6px;}
+  .deck-jump{display:flex;gap:8px;margin-top:8px;}
+  .deck-jump button{font-size:10.5px;padding:5px 9px;}
+
+  .voice-box{font-size:12px;line-height:1.6;background:var(--panel-raised);border:1px solid var(--line-soft);padding:9px 11px;min-height:40px;margin-bottom:9px;}
+  .voice-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;}
+  .voice-controls label{font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:6px;}
+
+  .log-list{list-style:none;margin:0;padding:0;max-height:150px;overflow-y:auto;font-size:11px;color:var(--text-muted);}
+  .log-list li{padding:4px 0;border-bottom:1px solid var(--line-soft);}
+  .log-list li span{color:var(--accent);margin-right:7px;}
+
+  .controls{margin-top:16px;background:var(--panel);border:1px solid var(--line);padding:14px 16px;display:flex;flex-direction:column;gap:12px;}
+  .control-row{display:flex;align-items:center;gap:9px;flex-wrap:wrap;}
+  .control-row .row-label{font-size:10.5px;color:var(--text-muted);min-width:110px;}
+  button, select{font-family:'IBM Plex Mono',monospace;font-size:12px;border-radius:2px;border:1px solid var(--line);background:var(--panel-raised);color:var(--text-primary);padding:7px 11px;cursor:pointer;}
+  button:hover{border-color:var(--accent);}
+  button:active{transform:translateY(1px);}
+  button:focus-visible,select:focus-visible,.deck-tab:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+  .btn-danger{border-color:rgba(226,76,76,.4);}
+  .btn-danger:hover{border-color:var(--fire);background:rgba(226,76,76,.12);}
+  .btn-reset{margin-left:auto;border-color:var(--accent);color:var(--accent);background:transparent;}
+  .btn-reset:hover{background:rgba(55,198,192,.12);}
+  .btn-speak{border-color:var(--accent);color:var(--accent);background:transparent;}
+
+  details.json-view{margin-top:10px;}
+  details.json-view summary{cursor:pointer;font-size:11px;color:var(--accent);}
+  details.json-view pre{max-height:220px;overflow:auto;font-size:10px;background:var(--panel-raised);border:1px solid var(--line-soft);padding:10px;margin-top:8px;}
+
+  .footnote{font-size:10.5px;color:var(--text-muted);margin-top:10px;line-height:1.6;}
+
+  /* SVG */
+  .hull{fill:rgba(55,198,192,0.04);stroke:var(--line);stroke-width:1.5;}
+  .centerline{stroke:var(--text-muted);stroke-width:1;stroke-dasharray:4 4;opacity:.5;}
+  .edge{stroke:var(--line);stroke-width:2.5;transition:stroke .2s;}
+  .edge.in-route{stroke:var(--safe);stroke-width:3.5;stroke-dasharray:8 6;animation:flow 1s linear infinite;}
+  .edge.is-blocked{stroke:var(--blocked);stroke-width:2.5;stroke-dasharray:2 5;}
+  @keyframes flow{to{stroke-dashoffset:-28;}}
+
+  .node-dot{stroke-width:1.5;cursor:pointer;transition:fill .2s,stroke .2s,r .15s;}
+  .node-dot.status-LOW{fill:rgba(53,196,107,.18);stroke:var(--safe);}
+  .node-dot.status-MEDIUM{fill:rgba(232,184,75,.22);stroke:var(--caution);}
+  .node-dot.status-HIGH{fill:rgba(232,130,60,.26);stroke:var(--high-risk);}
+  .node-dot.status-CRITICAL{fill:rgba(194,59,59,.3);stroke:var(--critical);}
+  .node-dot.status-FIRE{fill:rgba(226,76,76,.4);stroke:var(--fire);animation:firePulse 1.2s ease-in-out infinite;}
+  .node-dot.in-route{stroke-width:2.5;}
+  .node-dot:hover{r:9;}
+  @keyframes firePulse{0%,100%{fill-opacity:1;}50%{fill-opacity:.45;}}
+  .node-room, .node-exit{stroke-width:1.6;cursor:pointer;transition:fill .2s,stroke .2s;}
+  .node-room.status-LOW,.node-exit.status-LOW{fill:rgba(53,196,107,.18);stroke:var(--safe);}
+  .node-room.status-MEDIUM,.node-exit.status-MEDIUM{fill:rgba(232,184,75,.22);stroke:var(--caution);}
+  .node-room.status-HIGH,.node-exit.status-HIGH{fill:rgba(232,130,60,.26);stroke:var(--high-risk);}
+  .node-room.status-CRITICAL,.node-exit.status-CRITICAL{fill:rgba(194,59,59,.3);stroke:var(--critical);}
+  .node-room.status-FIRE,.node-exit.status-FIRE{fill:rgba(226,76,76,.45);stroke:var(--fire);animation:firePulse 1.2s ease-in-out infinite;}
+  .node-room.in-route,.node-exit.in-route{stroke-width:2.6;}
+  .node-label{font-size:7.5px;fill:var(--text-muted);pointer-events:none;}
+  .stair-badge{font-size:7px;fill:var(--accent);pointer-events:none;}
+  .axis-note{font-size:9px;fill:var(--text-muted);letter-spacing:1px;}
+
+  @media (prefers-reduced-motion: reduce){.status-dot,.node-dot.status-FIRE,.edge.in-route{animation:none;}}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="topbar__title">
+      <h1>SHIP-SAFE</h1>
+      <p>5-Deck 디지털 트윈 · AI 기반 동적 대피경로 시뮬레이터 (공모전 프로토타입)</p>
+    </div>
+    <div class="topbar__status">
+      <span><span class="status-dot"></span>시스템 가동중</span>
+      <span id="clock">00:00:00</span>
+    </div>
+  </header>
+
+  <p class="disclaimer">
+    본 시뮬레이터의 함정 형상·구역 명칭·좌표는 공모전 프로토타입을 위해 임의로 생성한 가상 데이터이며,
+    실제 군함의 내부 설계도나 배치를 반영하지 않습니다. 위험도·온도·연기 수치는 실제 화재공학 기준값이 아닌
+    시뮬레이션용 임계값입니다.
+  </p>
+
+  <div class="deck-tabs" id="deckTabs"></div>
+
+  <div class="page-tabs">
+    <button class="page-tab active" data-page="2d">🗺 2D 대시보드</button>
+    <button class="page-tab" data-page="3d">🚢 3D 함정 모형</button>
+  </div>
+
+  <div class="mode-row">
+    <label><input type="radio" name="mode" value="inspect" checked> 좌표 조회</label>
+    <label><input type="radio" name="mode" value="fire"> 화재 발생</label>
+    <label><input type="radio" name="mode" value="position"> 현재 위치 지정</label>
+    <div class="fire-params">
+      <span>강도</span>
+      <input type="range" id="intensityRange" min="0.3" max="1" step="0.1" value="0.8">
+      <span id="intensityVal">0.8</span>
+    </div>
+  </div>
+  <div class="legend" id="legend"></div>
+
+  <main class="grid">
+
+    <div id="view2D">
+    <section class="deck-panel">
+      <div class="deck-panel__head">
+        <h2 id="deckTitle">Deck</h2>
+        <span>X: 선수→함미(0~170) · Y: 좌현(-)←중앙선(0)→우현(+)</span>
+      </div>
+      <svg id="deckMap" viewBox="0 0 760 340" xmlns="http://www.w3.org/2000/svg"></svg>
+      <p class="footnote" style="margin-top:8px;">노드를 클릭하면 위 모드(좌표 조회/화재 발생/현재 위치 지정)에 따라 동작합니다. 3D 탭에서도 동일한 상태가 실시간으로 연동됩니다.</p>
+    </section>
+    </div>
+
+    <div id="view3D" style="display:none;">
+    <section class="deck-panel" id="deck3DPanel">
+      <div class="deck-panel__head">
+        <h2>3D 함정 모형 — 전체 5-Deck 동시 표시</h2>
+        <span>마우스 드래그: 회전 · 휠: 확대/축소 · 노드 클릭: 위 모드대로 동작</span>
+      </div>
+      <div id="canvas3DWrap" style="position:relative;width:100%;height:460px;background:#060a0e;border:1px solid var(--line-soft);overflow:hidden;">
+        <canvas id="canvas3D" style="display:block;width:100%;height:100%;"></canvas>
+        <div id="loading3D" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:12px;">3D 엔진 로딩 중...</div>
+      </div>
+      <p class="footnote" style="margin-top:8px;">이 모형은 실제 군함이 아닌 가상 시뮬레이션용 형상이며, 2D 지도와 동일한 좌표(X/Y/Deck) 데이터를 그대로 공유합니다. 화재·경로·현재 위치가 2D와 100% 동기화됩니다.</p>
+    </section>
+    </div>
+
+    <aside class="side-panel">
+
+      <div class="panel">
+        <h3>좌표 정보 / 실시간 위험 모니터</h3>
+        <div class="coord-box" id="coordBox"><span class="empty">지도에서 노드를 클릭하면 위치 정보가 표시됩니다.</span></div>
+      </div>
+
+      <div class="panel">
+        <h3>화재 현황</h3>
+        <ul class="fire-list" id="fireList"></ul>
+        <p class="empty-note" id="fireEmpty">현재 발생한 화재가 없습니다.</p>
+      </div>
+
+      <div class="panel">
+        <h3>좌현 / 중앙 / 우현 안전도 (현재 Deck)</h3>
+        <div id="scoreArea"></div>
+        <div class="ai-explain" id="aiExplain">AI 판단 대기 중입니다.</div>
+      </div>
+
+      <div class="panel">
+        <h3>추천 대피경로 (전체 층 포함)</h3>
+        <div class="route-text" id="routeText">계산 중...</div>
+        <div class="route-cost" id="routeCost"></div>
+        <div class="deck-jump" id="deckJump"></div>
+      </div>
+
+      <div class="panel">
+        <h3>AI 음성 안내</h3>
+        <div class="voice-box" id="voiceBox">시스템이 준비되었습니다.</div>
+        <div class="voice-controls">
+          <label><input type="checkbox" id="autoSpeak"> 자동 음성 재생</label>
+          <button class="btn-speak" id="speakBtn">🔈 안내 재생</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>이벤트 로그</h3>
+        <ul class="log-list" id="logList"></ul>
+        <details class="json-view">
+          <summary>ship_layout 데이터 구조 보기 (JSON)</summary>
+          <pre id="jsonView"></pre>
+        </details>
+        <details class="json-view">
+          <summary>현재 상태 (state) JSON</summary>
+          <pre id="stateJsonView"></pre>
+        </details>
+        <details class="json-view">
+          <summary>현재 위험도(risk map) JSON</summary>
+          <pre id="riskJsonView"></pre>
+        </details>
+        <details class="json-view">
+          <summary>현재 경로/진단 결과 JSON</summary>
+          <pre id="routeJsonView"></pre>
+        </details>
+      </div>
+
+    </aside>
+  </main>
+
+  <footer class="controls">
+    <div class="control-row">
+      <span class="row-label">Demo 시나리오</span>
+      <button data-demo="1">① Deck3 좌현 화재 → 우현 대피</button>
+      <button data-demo="2">② Deck3 우현 화재 → 좌현 대피</button>
+      <button data-demo="3">③ Deck4 중앙 화재 → 좌/우 비교</button>
+      <button data-demo="4">④ Deck4 좌현 + Deck3 중앙 동시 화재</button>
+      <button data-demo="5">⑤ 대피 중 경로 강제 차단 → 재계산</button>
+    </div>
+    <div class="control-row">
+      <span class="row-label">Simulation Mode</span>
+      <button id="simStart">▶ START</button>
+      <button id="simPause">⏸ PAUSE</button>
+      <button id="simStop">⏹ STOP</button>
+      <span id="simClock" style="color:var(--text-muted);font-size:11px;">00:00</span>
+    </div>
+    <div class="control-row">
+      <span class="row-label">초기화</span>
+      <button class="btn-danger" id="clearFiresBtn">화재만 초기화</button>
+      <button class="btn-reset" id="resetAllBtn">시스템 전체 초기화</button>
+    </div>
+    <p class="footnote">
+      지도 위 노드를 클릭해 화재를 발생시키거나 현재 위치를 지정하세요. 계단(⬍) 노드를 통해 인접 Deck으로
+      자동 연결되며, 대피경로는 화재·연기 위험도에 따라 실시간으로 재계산됩니다. 실제 센서/온도계/연기감지기 및
+      IoT 통신 모듈 연동은 이후 하드웨어 확장 단계에서 추가됩니다.
+    </p>
+  </footer>
+
+</div>
+
+<script>
+(function(){
+"use strict";
+
+/* ===================================================================
+   1. 함정 좌표계 및 형상 생성 (가상 데이터, 실제 군함 설계와 무관)
+=================================================================== */
+const STATION_X = [20, 50, 80, 110, 140];
+const PROFILE   = [0.30, 0.80, 1.00, 0.85, 0.50]; // 선수→함미 반폭 비율
+
+const DECK_DEFS = [
+  { id:1, name:'Deck 1 · 함교/지휘통제 구역', maxHalfBeam:7.6,
+    rooms:[{s:0,side:'C',name:'함교'},{s:1,side:'P',name:'통신실'},{s:2,side:'C',name:'지휘통제실'},{s:3,side:'S',name:'레이더실'},{s:4,side:'C',name:'헬기격납고'}] },
+  { id:2, name:'Deck 2 · 전투체계 구역', maxHalfBeam:9.4,
+    rooms:[{s:0,side:'P',name:'통신전자실'},{s:1,side:'C',name:'전투체계실'},{s:2,side:'S',name:'무장구역'},{s:3,side:'P',name:'VLS 구역'},{s:4,side:'C',name:'생활공간'}] },
+  { id:3, name:'Deck 3 · 승조원 생활 구역', maxHalfBeam:10.8,
+    rooms:[{s:0,side:'S',name:'의무실'},{s:1,side:'P',name:'승조원 침실 A'},{s:2,side:'C',name:'식당'},{s:3,side:'S',name:'승조원 침실 B'},{s:4,side:'P',name:'휴게실'}] },
+  { id:4, name:'Deck 4 · 기관 구역', maxHalfBeam:10.2,
+    rooms:[{s:0,side:'C',name:'기어룸'},{s:1,side:'P',name:'가스터빈 엔진실'},{s:2,side:'S',name:'발전실'},{s:3,side:'P',name:'연료저장구역'},{s:4,side:'C',name:'추진기관실'}] },
+  { id:5, name:'Deck 5 · 하부 장비 구역', maxHalfBeam:6.6,
+    rooms:[{s:0,side:'C',name:'배관구역'},{s:1,side:'S',name:'전기전자장비실'},{s:2,side:'P',name:'장비창고'},{s:3,side:'S',name:'저장고 A'},{s:4,side:'P',name:'저장고 B'}] }
+];
+
+const STAIRS = [
+  { idx:1, side:'C', label:'A' },
+  { idx:3, side:'C', label:'B' },
+  { idx:2, side:'P', label:'C' }
+];
+
+const SHIP = { name:'Virtual Aegis-class Destroyer (가상)', length:170, beam:21.6, decks:5 };
+
+let NODES = {};   // id -> {id,deck,type,name,x,y,side,station,stair}
+let EDGES = [];   // {id,from,to,distance,type}
+
+function halfBeamsOf(deck){ return PROFILE.map(f => deck.maxHalfBeam * f); }
+
+function edgeId(a,b){ return a + '__' + b; }
+function edgeKey(a,b){ return [a,b].sort().join('__'); }
+
+function buildShip(){
+  NODES = {}; EDGES = [];
+
+  DECK_DEFS.forEach(deck => {
+    const hb = halfBeamsOf(deck);
+    const rowIds = [];
+    STATION_X.forEach((x, i) => {
+      const idP = `D${deck.id}_${i}_P`, idC = `D${deck.id}_${i}_C`, idS = `D${deck.id}_${i}_S`;
+      NODES[idP] = { id:idP, deck:deck.id, type:'corridor', name:'좌현 통로', side:'P', station:i, x, y:-hb[i]*0.55 };
+      NODES[idC] = { id:idC, deck:deck.id, type:'corridor', name:'중앙 통로', side:'C', station:i, x, y:0 };
+      NODES[idS] = { id:idS, deck:deck.id, type:'corridor', name:'우현 통로', side:'S', station:i, x, y:hb[i]*0.55 };
+      EDGES.push({ id:edgeId(idP,idC), from:idP, to:idC, distance:Math.max(hb[i]*0.55,3), type:'lateral' });
+      EDGES.push({ id:edgeId(idC,idS), from:idC, to:idS, distance:Math.max(hb[i]*0.55,3), type:'lateral' });
+      rowIds.push({P:idP,C:idC,S:idS});
+    });
+    for (let i=0;i<rowIds.length-1;i++){
+      ['P','C','S'].forEach(side=>{
+        EDGES.push({ id:edgeId(rowIds[i][side],rowIds[i+1][side]), from:rowIds[i][side], to:rowIds[i+1][side], distance:30, type:'longitudinal' });
+      });
+    }
+    deck.rooms.forEach((r,ri)=>{
+      const corridorId = rowIds[r.s][r.side];
+      const cn = NODES[corridorId];
+      const rid = `D${deck.id}_R${ri}`;
+      const dx = 12, dy = r.side==='P' ? -9 : (r.side==='S' ? 9 : -12);
+      NODES[rid] = { id:rid, deck:deck.id, type:'room', name:r.name, side:r.side, station:r.s, x:cn.x+dx, y:cn.y+dy };
+      EDGES.push({ id:edgeId(rid,corridorId), from:rid, to:corridorId, distance:6, type:'room' });
+    });
+  });
+
+  // 계단 (Deck 간 수직 연결)
+  STAIRS.forEach(st=>{
+    for (let d=2; d<=5; d++){
+      const upper = `D${d-1}_${st.idx}_${st.side}`;
+      const lower = `D${d}_${st.idx}_${st.side}`;
+      if (NODES[upper] && NODES[lower]){
+        EDGES.push({ id:edgeId(lower,upper), from:lower, to:upper, distance:9, type:'stair', label:st.label });
+        NODES[upper].stair = (NODES[upper].stair||[]).concat(st.label);
+        NODES[lower].stair = (NODES[lower].stair||[]).concat(st.label);
+      }
+    }
+  });
+
+  // 최종 출구 (Deck1 → 외부)
+  NODES['EXIT_FWD'] = { id:'EXIT_FWD', deck:1, type:'exit', name:'전방 비상 출구', side:'C', station:-1, x:STATION_X[0]-16, y:0 };
+  NODES['EXIT_AFT'] = { id:'EXIT_AFT', deck:1, type:'exit', name:'후방 비상 출구', side:'C', station:5, x:STATION_X[4]+16, y:0 };
+  EDGES.push({ id:edgeId('D1_0_C','EXIT_FWD'), from:'D1_0_C', to:'EXIT_FWD', distance:12, type:'exit' });
+  EDGES.push({ id:edgeId('D1_4_C','EXIT_AFT'), from:'D1_4_C', to:'EXIT_AFT', distance:12, type:'exit' });
+
+  // 가상 안전구역 싱크 노드 (라우팅 목적지 통합용, 지도에는 표시 안 함)
+  NODES['SAFE_EXIT'] = { id:'SAFE_EXIT', deck:0, type:'sink', name:'안전구역', side:'C', station:-1, x:0, y:0 };
+  EDGES.push({ id:edgeId('EXIT_FWD','SAFE_EXIT'), from:'EXIT_FWD', to:'SAFE_EXIT', distance:0, type:'sink' });
+  EDGES.push({ id:edgeId('EXIT_AFT','SAFE_EXIT'), from:'EXIT_AFT', to:'SAFE_EXIT', distance:0, type:'sink' });
+}
+buildShip();
+
+function buildAdjacency(){
+  const adj = {};
+  Object.keys(NODES).forEach(id => adj[id] = []);
+  EDGES.forEach(e => {
+    adj[e.from].push({ to:e.to, dist:e.distance, key:edgeKey(e.from,e.to) });
+    adj[e.to].push({ to:e.from, dist:e.distance, key:edgeKey(e.from,e.to) });
+  });
+  return adj;
+}
+const ADJ = buildAdjacency();
+
+/* ===================================================================
+   2. 상태
+=================================================================== */
+const state = {
+  activeDeck: 3,
+  mode: 'inspect',
+  fires: {},          // nodeId -> {temperature,smoke,intensity,rawFire}
+  blockedEdges: new Set(),
+  manualDoors: {},    // edgeKey -> 'CLOSED' | 'AUTO_CLOSED' (섹션 9: 방화문/격벽)
+  currentPosition: 'D3_2_C',
+  prevPath: null,
+  log: [],
+  selectedCoord: null,
+  routeDeckList: [],
+  routeDeckIdx: 0,
+  elapsed: 0
+};
+
+const STATUS_LABEL = { LOW:'안전', MEDIUM:'주의', HIGH:'위험', CRITICAL:'심각', FIRE:'화재' };
+const STATUS_VAR   = { LOW:'--safe', MEDIUM:'--caution', HIGH:'--high-risk', CRITICAL:'--critical', FIRE:'--fire' };
+const SIDE_LABEL    = { P:'좌현', C:'중앙', S:'우현' };
+
+/* ===================================================================
+   3. Fire / Smoke Propagation Engine
+   화재 노드로부터 그래프 최단거리를 계산해 확산을 근사한다.
+   (실제 화재공학 모델이 아닌 프로토타입용 근사 모델입니다.)
+=================================================================== */
+function dijkstraDistanceFrom(sourceIds){
+  const dist = {}; Object.keys(NODES).forEach(id => dist[id] = Infinity);
+  const list = Array.isArray(sourceIds) ? sourceIds : [sourceIds];
+  if (!list.length) return dist;
+  const visited = new Set();
+  list.forEach(id => dist[id] = 0);
+  while (true){
+    let u = null, best = Infinity;
+    for (const id of Object.keys(NODES)){
+      if (!visited.has(id) && dist[id] < best){ best = dist[id]; u = id; }
+    }
+    if (u === null) break;
+    visited.add(u);
+    ADJ[u].forEach(edge => {
+      const alt = dist[u] + edge.dist;
+      if (alt < dist[edge.to]) dist[edge.to] = alt;
+    });
+  }
+  return dist;
+}
+
+/* 각 화재로부터 개별 거리 맵을 구해 온도/연기를 거리 감쇠로 근사 전파한다. */
+function propagateFireEnvironment(){
+  const fireIds = Object.keys(state.fires);
+  const perFireDist = {};
+  fireIds.forEach(fid => { perFireDist[fid] = dijkstraDistanceFrom(fid); });
+
+  const env = {};
+  Object.keys(NODES).forEach(id => {
+    if (state.fires[id]){
+      env[id] = { ...state.fires[id], distance:0, rawFire: state.fires[id].rawFire !== false };
+      return;
+    }
+    let temperature = 22, smoke = 0, intensity = 0, minDist = Infinity;
+    fireIds.forEach(fid => {
+      const f = state.fires[fid];
+      const d = perFireDist[fid][id];
+      minDist = Math.min(minDist, d);
+      const decay = Math.max(0, 1 - d/90); // 90 unit 밖은 사실상 영향 없음(프로토타입 임계값)
+      temperature += (f.temperature - 22) * decay;
+      smoke += f.smoke * decay;
+      intensity = Math.max(intensity, f.intensity * decay);
+    });
+    env[id] = {
+      temperature: Math.round(temperature),
+      smoke: Math.round(Math.min(smoke, 100)),
+      intensity: Math.round(intensity*100)/100,
+      distance: minDist,
+      rawFire: false
+    };
+  });
+  return env;
+}
+
+/* ===================================================================
+   3-1. AI Prediction Module — "센서 데이터 기반 화재 위험 예측 AI 프로토타입"
+   Sensor(temperature/smoke/intensity) → 화재 확률 예측.
+   ⚠ 이 함수는 학습된 모델이 아니라 브라우저에서 즉시 동작하도록 만든
+      "설명 가능한 경량 로지스틱 점수 함수"입니다. 동일한 입/출력 형태로
+      실제 학습된 모델을 사용하는 예시는 backend/ai_model.py 를 참고하세요
+      (순수 Python으로 구현한 로지스틱 회귀, 합성 데이터로 학습/테스트됨).
+      AI의 역할은 "화재 발생 가능성/위험도 예측"까지이며, 대피경로는
+      AI Prediction + Safety Rule + A* Route Engine이 함께 결정합니다.
+=================================================================== */
+function aiPredictFireProbability(temperature, smoke, intensity){
+  const tNorm = Math.max(0, Math.min(temperature / 450, 1));
+  const sNorm = Math.max(0, Math.min(smoke / 100, 1));
+  const z = 4.4*tNorm + 3.6*sNorm + 3.0*intensity - 4.3;
+  const prob = 1 / (1 + Math.exp(-z));
+  return Math.round(prob * 1000) / 1000;
+}
+
+/* ===================================================================
+   3-2. Risk Engine + Safety Rule Engine
+   위험도 기준 (0~100 risk_score, backend/risk_engine.py 와 동일한 기준을 그대로 사용):
+     0~29 SAFE(LOW) / 30~59 CAUTION(MEDIUM) / 60~79 HIGH / 80~100 CRITICAL
+   AI 예측값을 그대로 최종 상태로 쓰지 않는다: 실제로 화재가 확정된 노드나
+   고온(TEMPERATURE_CRITICAL 이상) 노드는 AI 확률과 무관하게 Safety Rule에 의해
+   무조건 FIRE/CRITICAL 로 강제 처리한다.
+=================================================================== */
+const SCORE_CAUTION = 30, SCORE_HIGH = 60, SCORE_CRITICAL = 80;
+const TEMPERATURE_CRITICAL = 260; // °C, 프로토타입용 근사 임계값 (backend와 동일)
+
+function scoreToStatus(score){
+  if (score >= SCORE_CRITICAL) return 'CRITICAL';
+  if (score >= SCORE_HIGH) return 'HIGH';
+  if (score >= SCORE_CAUTION) return 'MEDIUM';
+  return 'LOW';
+}
+
+function evaluateRisk(nodeId, env){
+  const e = env[nodeId];
+  const fireProbability = aiPredictFireProbability(e.temperature, e.smoke, e.intensity);
+  let riskScore = Math.round(fireProbability * 1000) / 10; // 0~100
+  let status;
+  if (e.rawFire){
+    status = 'FIRE'; riskScore = 100;             // Safety Rule 1: 확정 화재는 AI 판단과 무관하게 강제
+  } else if (e.temperature >= TEMPERATURE_CRITICAL){
+    status = 'CRITICAL'; riskScore = Math.max(riskScore, SCORE_CRITICAL); // Safety Rule 2: 고온 자체 강제
+  } else {
+    status = scoreToStatus(riskScore);
+  }
+  return {
+    temperature: e.temperature, smoke: e.smoke, intensity: e.intensity,
+    distance: e.distance, fireProbability, riskScore, status
+  };
+}
+
+function buildRiskMap(){
+  const env = propagateFireEnvironment();
+  const risk = {};
+  Object.keys(NODES).forEach(id => { risk[id] = evaluateRisk(id, env); });
+  return risk;
+}
+
+function nodeStatus(nodeId, riskMap){ return riskMap[nodeId].status; }
+function statusCost(status){
+  return { LOW:0, MEDIUM:5, HIGH:15, CRITICAL:Infinity, FIRE:Infinity }[status];
+}
+/* 좌/중/우 안전도 패널이 route engine과 동일한 riskScore를 그대로 사용하도록
+   (섹션 8: UI 안전도와 실제 Route Engine 위험도가 다른 데이터일 수 없다). */
+function statusScore(status){
+  return { LOW:95, MEDIUM:70, HIGH:35, CRITICAL:5, FIRE:0 }[status];
+}
+
+/* ===================================================================
+   3-3. 방화문(Fire Door) + Edge Risk — Node Risk와 분리된 통로 자체의 위험도.
+   방화문 자동폐쇄는 '확정 화재(FIRE)'에 인접한 통로로만 한정한다. CRITICAL 노드는
+   이미 statusCost=Infinity로 통행 불가 처리되므로, 여기서까지 자동으로 닫으면
+   AI 확률 기반 위험 전파가 넓게 퍼졌을 때 화재와 무관한 구역까지 과도하게
+   차단되어 버린다 (백엔드에서 실제로 재현·수정한 문제).
+=================================================================== */
+const EDGE_SMOKE_CAUTION = 40, EDGE_SMOKE_BLOCK = 75;
+
+function computeDoorStates(riskMap){
+  const doors = {};
+  EDGES.forEach(e => {
+    const key = edgeKey(e.from, e.to);
+    if (e.type === 'stair' || e.type === 'sink'){ doors[key] = 'OPEN'; return; }
+    if (state.manualDoors[key]){ doors[key] = state.manualDoors[key]; return; }
+    const ra = riskMap[e.from], rb = riskMap[e.to];
+    const dangerous = (ra && ra.status === 'FIRE') || (rb && rb.status === 'FIRE');
+    doors[key] = dangerous ? 'AUTO_CLOSED' : 'OPEN';
+  });
+  return doors;
+}
+
+function evaluateEdgeRisk(riskMap, doorStates){
+  const result = {};
+  EDGES.forEach(e => {
+    const key = edgeKey(e.from, e.to);
+    const ra = riskMap[e.from], rb = riskMap[e.to];
+    const smokeExp = ((ra?ra.smoke:0) + (rb?rb.smoke:0)) / 2;
+    const door = doorStates[key] || 'OPEN';
+    const smokeBlocked = smokeExp >= EDGE_SMOKE_BLOCK;
+    const userBlocked = state.blockedEdges.has(key);
+    const blocked = door === 'CLOSED' || door === 'AUTO_CLOSED' || smokeBlocked || userBlocked;
+    result[key] = {
+      smokeExposure: Math.round(smokeExp*10)/10, doorState: door, blocked,
+      edgeCost: blocked ? Infinity : (smokeExp >= EDGE_SMOKE_CAUTION ? 5 : 0)
+    };
+  });
+  return result;
+}
+
+/* ===================================================================
+   4. Dynamic Route Engine (A*, Safety > Distance)
+   Total Cost = distance*weight + risk-derived penalty (BLOCKED/FIRE/CRITICAL 통행 불가)
+   Dijkstra는 dijkstraDistanceFrom()으로 화재 전파 계산에 재사용되고 있으며,
+   경로 탐색 자체는 A*로 처리한다 (휴리스틱: 가장 가까운 출구까지의 근사 거리).
+=================================================================== */
+function exitHeuristic(nodeId){
+  const n = NODES[nodeId];
+  if (n.type === 'sink') return 0;
+  let best = Infinity;
+  ['EXIT_FWD','EXIT_AFT'].forEach(exitId => {
+    const en = NODES[exitId];
+    const approx = Math.abs(n.x - en.x)*0.1 + Math.abs(n.deck - 1)*0.9;
+    best = Math.min(best, approx);
+  });
+  return best;
+}
+
+/* 섹션 20/21: frontend 어디서든 이 함수 하나만 호출하면 AI 예측 -> Risk Engine ->
+   Safety Rule(방화문) -> Edge Risk -> A* Route 전체가 동일한 데이터로 일관되게 계산된다. */
+function evaluatePipeline(startId){
+  const riskMap = buildRiskMap();
+  const doorStates = computeDoorStates(riskMap);
+  const edgeRiskMap = evaluateEdgeRisk(riskMap, doorStates);
+  const { route, diagnosis } = computeRoute(startId, riskMap, edgeRiskMap);
+  return { riskMap, doorStates, edgeRiskMap, route, diagnosis };
+}
+
+function computeRoute(startId, riskMap, edgeRiskMap){
+  const gScore = {}, fScore = {}, prev = {}, visited = new Set(), open = new Set([startId]);
+  Object.keys(NODES).forEach(id => { gScore[id] = Infinity; fScore[id] = Infinity; });
+  gScore[startId] = 0; fScore[startId] = exitHeuristic(startId);
+
+  while (open.size){
+    let u = null, best = Infinity;
+    open.forEach(id => { if (fScore[id] < best){ best = fScore[id]; u = id; } });
+    open.delete(u); visited.add(u);
+    if (u === 'SAFE_EXIT') break;
+    ADJ[u].forEach(edge => {
+      if (visited.has(edge.to)) return;
+      const er = edgeRiskMap[edge.key];
+      if (er && er.blocked) return;
+      const nodeCost = statusCost(riskMap[edge.to].status);
+      if (nodeCost === Infinity) return;
+      const edgeCost = er ? er.edgeCost : 0;
+      const tentative = gScore[u] + edge.dist*0.1 + nodeCost + edgeCost;
+      if (tentative < gScore[edge.to]){
+        prev[edge.to] = u; gScore[edge.to] = tentative;
+        fScore[edge.to] = tentative + exitHeuristic(edge.to);
+        open.add(edge.to);
+      }
+    });
+  }
+
+  if (gScore['SAFE_EXIT'] === Infinity || gScore['SAFE_EXIT'] === undefined){
+    return { route:null, diagnosis: diagnoseNoRoute(startId, riskMap, visited) };
+  }
+  const path = ['SAFE_EXIT'];
+  let cur = 'SAFE_EXIT';
+  while (cur !== startId){ cur = prev[cur]; path.unshift(cur); }
+  return { route: { path: path.filter(id => id !== 'SAFE_EXIT'), cost: Math.round(gScore['SAFE_EXIT']*10)/10 }, diagnosis:null };
+}
+
+/* 경로가 없을 때, "왜 없는지"를 설명하기 위한 진단 정보 */
+function diagnoseNoRoute(startId, riskMap, reachedSet){
+  const blockedNearby = [...reachedSet].filter(id => {
+    const st = riskMap[id].status;
+    return st === 'FIRE' || st === 'CRITICAL';
+  });
+  const reachableExits = ['EXIT_FWD','EXIT_AFT'].filter(id => reachedSet.has(id));
+  let nearestSafe = null, nearestSafeDist = Infinity;
+  const distFromStart = dijkstraDistanceFrom(startId);
+  Object.keys(NODES).forEach(id => {
+    if (riskMap[id].status === 'LOW' && distFromStart[id] < nearestSafeDist){
+      nearestSafeDist = distFromStart[id]; nearestSafe = id;
+    }
+  });
+  return {
+    blockedZoneCount: blockedNearby.length,
+    blockedZoneNames: blockedNearby.slice(0,5).map(id => labelOf(id)),
+    reachableExitCount: reachableExits.length,
+    nearestSafeZone: nearestSafe ? labelOf(nearestSafe) : null,
+    nearestSafeDistance: isFinite(nearestSafeDist) ? Math.round(nearestSafeDist) : null
+  };
+}
+
+/* ===================================================================
+   5. 렌더링 헬퍼
+=================================================================== */
+const cx = x => 40 + x*4;
+const cy = y => 170 + y*12;
+
+function svgEl(tag, attrs){
+  const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  Object.entries(attrs).forEach(([k,v]) => el.setAttribute(k, v));
+  return el;
+}
+
+function hullShipPoints(deck){
+  const hb = halfBeamsOf(deck);
+  const pts = [{x:STATION_X[0]-15, y:0}];
+  STATION_X.forEach((x,i) => pts.push({x, y:-hb[i]}));
+  for (let i=STATION_X.length-1;i>=0;i--) pts.push({x:STATION_X[i], y:hb[i]});
+  return pts;
+}
+
+function hullPoints(deck){
+  return hullShipPoints(deck).map(p => `${cx(p.x)},${cy(p.y)}`).join(' ');
+}
+
+function deckNodes(deckId){
+  return Object.values(NODES).filter(n => n.deck === deckId && n.type !== 'sink');
+}
+function deckEdges(deckId){
+  const ids = new Set(deckNodes(deckId).map(n=>n.id));
+  return EDGES.filter(e => ids.has(e.from) && ids.has(e.to) && e.type !== 'stair');
+}
+
+/* ===================================================================
+   5-1. 3D 함정 모형 — 외부 라이브러리 없이 동작하는 자체 제작 경량 3D 렌더러.
+   (이전 버전은 three.js를 CDN에서 불러왔으나, 네트워크가 차단되거나
+    미리보기 환경의 CSP가 외부 스크립트를 막는 경우 3D 탭이 깨지는 문제가
+    있었습니다. 이번 버전은 순수 Canvas 2D + 직접 구현한 원근 투영만
+    사용하므로 외부 리소스 없이 항상 동작합니다.)
+   2D와 동일한 좌표계/상태(state, NODES, EDGES, riskMap, route)를 그대로 공유합니다.
+   가상(비실제) 이지스함 스타일 실루엣: 5-Deck 테이퍼 적층 + 함교탑 +
+   마스트 + 굴뚝 + 전방 VLS 모사 격자 + 후방 헬기 갑판.
+=================================================================== */
+const STATUS_HEX = { LOW:'#35c46b', MEDIUM:'#e8b84b', HIGH:'#e8823c', CRITICAL:'#c23b3b', FIRE:'#e24c4c' };
+const SCALE3D = 0.11;
+const CENTER_X3D = 170 * SCALE3D / 2;
+const DECK_GAP3D = 0.85;
+
+function deckY3D(deckId){ return (5 - deckId) * DECK_GAP3D + 0.3; }
+function shipToWorldXZ(x, y){ return { x: x*SCALE3D - CENTER_X3D, z: -y*SCALE3D }; }
+function worldPos(node){
+  const p = shipToWorldXZ(node.x, node.y);
+  const deckId = node.deck > 0 ? node.deck : 1;
+  return { x:p.x, y: deckY3D(deckId) + 0.06, z:p.z };
+}
+
+/* 고정된(static) 함형 지오메트리를 한 번만 만들어 둔다 (Deck 외곽선, 함교탑, 계단축 등). */
+const SHIP_GEOM = { deckPolys:{}, ribs:[], structures:[] };
+
+function buildShipGeometry(){
+  DECK_DEFS.forEach(deck => {
+    const pts = hullShipPoints(deck).map(p => {
+      const w = shipToWorldXZ(p.x, p.y);
+      return { x:w.x, y:deckY3D(deck.id), z:w.z };
+    });
+    SHIP_GEOM.deckPolys[deck.id] = pts;
+  });
+  // Deck 사이 수직 "늑골(rib)" 라인 — 인접 Deck의 동일 인덱스 외곽점을 연결
+  for (let d=2; d<=5; d++){
+    const upper = SHIP_GEOM.deckPolys[d-1], lower = SHIP_GEOM.deckPolys[d];
+    upper.forEach((p,i) => { if (lower[i]) SHIP_GEOM.ribs.push([p, lower[i]]); });
+  }
+
+  const topY = deckY3D(1);
+  const box = (sx, sy, wShip, dShip, h, baseY, color) => {
+    const c = shipToWorldXZ(sx, sy);
+    const hw = wShip*SCALE3D/2, hd = dShip*SCALE3D/2;
+    const corners = [
+      {x:c.x-hw,y:baseY,     z:c.z-hd}, {x:c.x+hw,y:baseY,     z:c.z-hd},
+      {x:c.x+hw,y:baseY,     z:c.z+hd}, {x:c.x-hw,y:baseY,     z:c.z+hd},
+      {x:c.x-hw,y:baseY+h,   z:c.z-hd}, {x:c.x+hw,y:baseY+h,   z:c.z-hd},
+      {x:c.x+hw,y:baseY+h,   z:c.z+hd}, {x:c.x-hw,y:baseY+h,   z:c.z+hd},
+    ];
+    return { corners, color };
+  };
+  SHIP_GEOM.structures.push(box(58, 0, 26, 12, 0.55, topY, '#2c3b48'));
+  SHIP_GEOM.structures.push(box(58, 0, 16, 8, 0.32, topY+0.55, '#3a4d5c'));
+  SHIP_GEOM.structures.push(box(58, -6.2, 6, 0.5, 2.6, topY+0.15, '#0f1c22'));
+  SHIP_GEOM.structures.push(box(58, 6.2, 6, 0.5, 2.6, topY+0.15, '#0f1c22'));
+  SHIP_GEOM.structures.push(box(95, 0, 4.4, 4.4, 0.65, topY, '#333f4a'));
+  for (let i=0;i<4;i++) for (let j=0;j<2;j++){
+    SHIP_GEOM.structures.push(box(24+i*4.5, -4+j*8, 2.6, 2.6, 0.1, topY+0.005, '#161f26'));
+  }
+  // 마스트 (얇은 기둥 — 두 점 선분으로 표현)
+  const mp = shipToWorldXZ(58, 0);
+  SHIP_GEOM.mast = [{x:mp.x,y:topY+0.55+0.32,z:mp.z}, {x:mp.x,y:topY+0.55+0.32+0.75,z:mp.z}];
+  // 헬기 갑판 (원판 — 폴리곤으로 근사)
+  const hp = shipToWorldXZ(150, 0);
+  const helipad = [];
+  for (let i=0;i<24;i++){
+    const a = (i/24)*Math.PI*2;
+    helipad.push({ x:hp.x+Math.cos(a)*1.0, y:topY+0.015, z:hp.z+Math.sin(a)*1.0 });
+  }
+  SHIP_GEOM.helipad = helipad;
+}
+
+/* ---- 카메라 & 투영 ---- */
+const cam3D = { yaw:0.8, pitch:0.58, distance:11, target:{x:0, y:DECK_GAP3D*1.6, z:0} };
+
+function projectPoint(p, canvasW, canvasH){
+  const x = p.x - cam3D.target.x, y = p.y - cam3D.target.y, z = p.z - cam3D.target.z;
+  const cosY = Math.cos(cam3D.yaw), sinY = Math.sin(cam3D.yaw);
+  const x1 = x*cosY - z*sinY;
+  const z1 = x*sinY + z*cosY;
+  const cosP = Math.cos(cam3D.pitch), sinP = Math.sin(cam3D.pitch);
+  const y2 = y*cosP - z1*sinP;
+  const z2 = y*sinP + z1*cosP;
+  const camZ = Math.max(0.15, z2 + cam3D.distance);
+  const f = Math.min(canvasW, canvasH) * 0.62;
+  return {
+    x: canvasW/2 + (x1/camZ)*f,
+    y: canvasH/2 - (y2/camZ)*f,
+    depth: camZ,
+    scale: f/camZ
+  };
+}
+
+const state3D = {
+  initialized:false, running:false, canvas:null, ctx:null,
+  drag:{ active:false, x:0, y:0, moved:false },
+  lastRisk:null, lastRoute:null, lastPos:null, lastFires:null,
+  animClock:0
+};
+
+function init3D(){
+  buildShipGeometry();
+  state3D.canvas = document.getElementById('canvas3D');
+  state3D.ctx = state3D.canvas.getContext('2d');
+  bindCanvasControls3D(state3D.canvas);
+  state3D.initialized = true;
+  document.getElementById('loading3D').style.display = 'none';
+}
+
+function resize3D(){
+  if (!state3D.initialized) return;
+  const wrap = document.getElementById('canvas3DWrap');
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  state3D.canvas.width = Math.max(1, Math.round(w*dpr));
+  state3D.canvas.height = Math.max(1, Math.round(h*dpr));
+  state3D.canvas.style.width = w+'px';
+  state3D.canvas.style.height = h+'px';
+  state3D.ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+
+/* 카메라와의 거리(depth)에 따라 살짝 커지고 작아지는 작은 픽셀 반지름 (항상 좁은 범위로 clamp). */
+function sizeFor3D(depth, base){
+  const factor = 14 / Math.max(depth, 3);
+  return Math.max(base*0.55, Math.min(base*1.7, base*factor));
+}
+
+/* ---- 그리기 목록(painter's algorithm) 구성 ---- */
+function buildDrawList(riskMap, routeResult, currentPosition, fires){
+  const items = [];
+  const avgDepth = pts => pts.reduce((s,p)=>s+p.depth,0)/pts.length;
+  const W = state3D.canvas.clientWidth, H = state3D.canvas.clientHeight;
+  const proj = p => projectPoint(p, W, H);
+
+  // Deck 외곽 폴리곤
+  Object.entries(SHIP_GEOM.deckPolys).forEach(([deckId, pts]) => {
+    const pp = pts.map(proj);
+    items.push({ kind:'poly', pts:pp, fill:'rgba(55,198,192,0.05)', stroke:'rgba(55,198,192,0.45)', lw:1, depth:avgDepth(pp) });
+  });
+  // 늑골선
+  SHIP_GEOM.ribs.forEach(([a,b]) => {
+    const pa=proj(a), pb=proj(b);
+    items.push({ kind:'line', a:pa, b:pb, color:'rgba(41,56,70,0.8)', lw:1, depth:(pa.depth+pb.depth)/2 });
+  });
+  // 구조물(함교탑/레이더패널/굴뚝/VLS) — 각 박스를 6면 와이어프레임+옅은 채움으로
+  SHIP_GEOM.structures.forEach(s => {
+    const c = s.corners.map(proj);
+    const faces = [[0,1,2,3],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]];
+    faces.forEach(f => {
+      const fp = f.map(i=>c[i]);
+      items.push({ kind:'poly', pts:fp, fill:s.color+'55', stroke:s.color, lw:1, depth:avgDepth(fp) });
+    });
+  });
+  // 마스트
+  {
+    const [a,b] = SHIP_GEOM.mast.map(proj);
+    items.push({ kind:'line', a, b, color:'#445566', lw:2, depth:(a.depth+b.depth)/2 });
+  }
+  // 헬기 갑판
+  {
+    const hp = SHIP_GEOM.helipad.map(proj);
+    items.push({ kind:'poly', pts:hp, fill:'rgba(27,37,48,0.85)', stroke:'#37c6c0', lw:1.4, depth:avgDepth(hp) });
+  }
+
+  // Edge(통로) 배선
+  EDGES.forEach(e => {
+    if (e.type === 'sink') return;
+    const a = NODES[e.from], b = NODES[e.to];
+    if (!a || !b) return;
+    const pa = proj(worldPos(a)), pb = proj(worldPos(b));
+    const blocked = state.blockedEdges.has(edgeKey(e.from, e.to));
+    items.push({ kind:'line', a:pa, b:pb, color: blocked ? 'rgba(91,102,116,0.9)' : 'rgba(42,56,70,0.75)', lw: blocked?2:1.3, dash: blocked?[3,4]:null, depth:(pa.depth+pb.depth)/2 });
+  });
+
+  // 추천 경로 (녹색 강조)
+  if (routeResult && routeResult.path.length > 1){
+    for (let i=0;i<routeResult.path.length-1;i++){
+      const a = NODES[routeResult.path[i]], b = NODES[routeResult.path[i+1]];
+      if (!a || !b) continue;
+      const pa = proj(worldPos(a)), pb = proj(worldPos(b));
+      items.push({ kind:'line', a:pa, b:pb, color:'#35c46b', lw:4, glow:true, depth:(pa.depth+pb.depth)/2 - 0.001 });
+    }
+  }
+
+  // 노드
+  Object.values(NODES).forEach(n => {
+    if (n.type === 'sink') return;
+    const wp = worldPos(n);
+    const pp = proj(wp);
+    const status = riskMap[n.id] ? riskMap[n.id].status : 'LOW';
+    const baseR = n.type === 'room' ? 3.0 : (n.type === 'exit' ? 4.4 : 3.4);
+    items.push({ kind:'node', p:pp, r: sizeFor3D(pp.depth, baseR), color: STATUS_HEX[status]||STATUS_HEX.LOW, depth:pp.depth, nodeId:n.id, shape:n.type });
+  });
+
+  // 화재 글로우
+  Object.keys(fires).forEach(id => {
+    const n = NODES[id]; if (!n) return;
+    const pp = proj(worldPos(n));
+    const pulse = 1 + 0.25*Math.sin(state3D.animClock*3);
+    items.push({ kind:'glow', p:pp, r: sizeFor3D(pp.depth, 9) * (1+0.35*pulse), depth:pp.depth-0.002 });
+  });
+
+  // 현재 위치 마커
+  const cp = NODES[currentPosition];
+  if (cp){
+    const pp = proj(worldPos(cp));
+    items.push({ kind:'marker', p:pp, r: sizeFor3D(pp.depth, 7), depth:pp.depth-0.003 });
+  }
+
+  items.sort((a,b) => b.depth - a.depth); // 먼 것부터 그림
+  return items;
+}
+
+function drawItem(ctx, it){
+  if (it.kind === 'poly'){
+    if (it.pts.some(p=>!isFinite(p.x)||!isFinite(p.y))) return;
+    ctx.beginPath();
+    ctx.moveTo(it.pts[0].x, it.pts[0].y);
+    for (let i=1;i<it.pts.length;i++) ctx.lineTo(it.pts[i].x, it.pts[i].y);
+    ctx.closePath();
+    if (it.fill){ ctx.fillStyle = it.fill; ctx.fill(); }
+    if (it.stroke){ ctx.strokeStyle = it.stroke; ctx.lineWidth = it.lw||1; ctx.stroke(); }
+  } else if (it.kind === 'line'){
+    if (!isFinite(it.a.x)||!isFinite(it.b.x)) return;
+    ctx.save();
+    if (it.glow){ ctx.shadowColor = it.color; ctx.shadowBlur = 8; }
+    ctx.setLineDash(it.dash||[]);
+    ctx.strokeStyle = it.color; ctx.lineWidth = it.lw||1;
+    ctx.beginPath(); ctx.moveTo(it.a.x, it.a.y); ctx.lineTo(it.b.x, it.b.y); ctx.stroke();
+    ctx.restore();
+  } else if (it.kind === 'node'){
+    if (!isFinite(it.p.x)) return;
+    ctx.beginPath(); ctx.arc(it.p.x, it.p.y, Math.max(1.6,it.r), 0, Math.PI*2);
+    ctx.fillStyle = it.color; ctx.fill();
+    ctx.lineWidth = 1; ctx.strokeStyle = 'rgba(0,0,0,0.35)'; ctx.stroke();
+  } else if (it.kind === 'glow'){
+    if (!isFinite(it.p.x)) return;
+    const g = ctx.createRadialGradient(it.p.x, it.p.y, 0, it.p.x, it.p.y, it.r);
+    g.addColorStop(0, 'rgba(226,76,76,0.9)');
+    g.addColorStop(1, 'rgba(226,76,76,0)');
+    ctx.beginPath(); ctx.arc(it.p.x, it.p.y, it.r, 0, Math.PI*2);
+    ctx.fillStyle = g; ctx.fill();
+  } else if (it.kind === 'marker'){
+    if (!isFinite(it.p.x)) return;
+    ctx.beginPath(); ctx.arc(it.p.x, it.p.y, it.r, 0, Math.PI*2);
+    ctx.strokeStyle = '#37c6c0'; ctx.lineWidth = 2.4; ctx.stroke();
+  }
+}
+
+function render3DFrame(){
+  if (!state3D.initialized || !state3D.ctx) return;
+  const ctx = state3D.ctx;
+  const W = state3D.canvas.clientWidth, H = state3D.canvas.clientHeight;
+  ctx.clearRect(0,0,W,H);
+  ctx.fillStyle = '#060a0e'; ctx.fillRect(0,0,W,H);
+  const items = buildDrawList(state3D.lastRisk||{}, state3D.lastRoute, state3D.lastPos, state3D.lastFires||{});
+  items.forEach(it => drawItem(ctx, it));
+}
+
+function refresh3D(riskMap, routeResult, currentPosition, fires){
+  state3D.lastRisk = riskMap; state3D.lastRoute = routeResult;
+  state3D.lastPos = currentPosition; state3D.lastFires = fires;
+  if (state3D.initialized && !state3D.running) render3DFrame();
+}
+
+function refresh3DFromCurrentState(){
+  if (!state3D.initialized) return;
+  const { riskMap, route } = evaluatePipeline(state.currentPosition);
+  refresh3D(riskMap, route, state.currentPosition, state.fires);
+}
+
+/* ---- 커스텀 오빗 컨트롤(드래그 회전 / 휠 줌) + 노드 클릭 피킹 ---- */
+function bindCanvasControls3D(canvas){
+  canvas.addEventListener('pointerdown', e => {
+    state3D.drag.active = true; state3D.drag.x = e.clientX; state3D.drag.y = e.clientY; state3D.drag.moved = false;
+  });
+  window.addEventListener('pointermove', e => {
+    if (!state3D.drag.active) return;
+    const dx = e.clientX - state3D.drag.x, dy = e.clientY - state3D.drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 3) state3D.drag.moved = true;
+    cam3D.yaw -= dx*0.007;
+    cam3D.pitch = Math.max(0.15, Math.min(Math.PI/2 - 0.05, cam3D.pitch - dy*0.006));
+    state3D.drag.x = e.clientX; state3D.drag.y = e.clientY;
+    if (!state3D.running) render3DFrame();
+  });
+  window.addEventListener('pointerup', e => {
+    if (state3D.drag.active && !state3D.drag.moved) handle3DClick(e, canvas);
+    state3D.drag.active = false;
+  });
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    cam3D.distance = Math.max(5, Math.min(30, cam3D.distance * (1 + e.deltaY*0.001)));
+    if (!state3D.running) render3DFrame();
+  }, { passive:false });
+}
+
+function handle3DClick(e, canvas){
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+  const W = canvas.clientWidth, H = canvas.clientHeight;
+  let best = null, bestDist = 18; // 픽셀 반경
+  Object.values(NODES).forEach(n => {
+    if (n.type === 'sink') return;
+    const pp = projectPoint(worldPos(n), W, H);
+    const d = Math.hypot(pp.x-mx, pp.y-my);
+    if (d < bestDist){ bestDist = d; best = n.id; }
+  });
+  if (best) onNodeClick(best);
+}
+
+let animFrameId = null;
+function animate3D(){
+  if (!state3D.running) return;
+  animFrameId = requestAnimationFrame(animate3D);
+  state3D.animClock += 0.05;
+  refresh3DFromCurrentState();
+  render3DFrame();
+}
+function start3D(){ if (!state3D.running){ state3D.running = true; animate3D(); } }
+function stop3D(){ state3D.running = false; if (animFrameId) cancelAnimationFrame(animFrameId); }
+
+/* ---- 페이지(2D/3D) 전환 ---- */
+document.querySelectorAll('.page-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('.page-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const page = tab.dataset.page;
+    document.getElementById('view2D').style.display = page === '2d' ? 'block' : 'none';
+    document.getElementById('view3D').style.display = page === '3d' ? 'block' : 'none';
+    if (page === '3d'){
+      if (!state3D.initialized) init3D();
+      resize3D();
+      start3D();
+    } else {
+      stop3D();
+    }
+  });
+});
+window.addEventListener('resize', () => { if (state3D.running) resize3D(); });
+
+
+/* ===================================================================
+   6. 메인 렌더
+=================================================================== */
+const svg = document.getElementById('deckMap');
+const deckTabsEl = document.getElementById('deckTabs');
+const deckTitleEl = document.getElementById('deckTitle');
+const legendEl = document.getElementById('legend');
+const coordBoxEl = document.getElementById('coordBox');
+const fireListEl = document.getElementById('fireList');
+const fireEmptyEl = document.getElementById('fireEmpty');
+const scoreAreaEl = document.getElementById('scoreArea');
+const aiExplainEl = document.getElementById('aiExplain');
+const routeTextEl = document.getElementById('routeText');
+const routeCostEl = document.getElementById('routeCost');
+const deckJumpEl = document.getElementById('deckJump');
+const voiceBoxEl = document.getElementById('voiceBox');
+const logListEl = document.getElementById('logList');
+const jsonViewEl = document.getElementById('jsonView');
+
+function renderDeckTabs(){
+  deckTabsEl.innerHTML = '';
+  DECK_DEFS.forEach(d => {
+    const b = document.createElement('button');
+    b.className = 'deck-tab' + (state.activeDeck === d.id ? ' active' : '');
+    b.textContent = `DECK ${d.id}`;
+    b.addEventListener('click', () => { state.activeDeck = d.id; update(); });
+    deckTabsEl.appendChild(b);
+  });
+}
+
+function renderLegend(){
+  legendEl.innerHTML = '';
+  Object.entries(STATUS_LABEL).forEach(([k,label]) => {
+    const wrap = document.createElement('span');
+    wrap.className = 'legend__item';
+    const sw = document.createElement('span');
+    sw.className = 'legend__swatch';
+    sw.style.background = `var(${STATUS_VAR[k]})`;
+    wrap.appendChild(sw);
+    wrap.appendChild(document.createTextNode(label));
+    legendEl.appendChild(wrap);
+  });
+}
+
+function labelOf(nodeId){
+  const n = NODES[nodeId];
+  if (!n) return nodeId;
+  if (n.type === 'exit') return n.name;
+  if (n.type === 'sink') return '안전구역';
+  return `D${n.deck} ${n.name}`;
+}
+
+/* 실제 계산된 Route의 다음 hop을 기반으로 방향 안내 문장을 만든다 (bestSide 평균값 사용 금지). */
+function describeStep(fromId, toId){
+  const a = NODES[fromId], b = NODES[toId];
+  if (b.deck !== a.deck){
+    return `계단을 이용하여 Deck ${b.deck}(으)로 이동하십시오.`;
+  }
+  if (b.type === 'exit'){
+    return `${b.name} 방향으로 이동하여 대피를 완료하십시오.`;
+  }
+  if (b.side !== a.side){
+    return `${SIDE_LABEL[b.side]} 방향으로 이동하십시오.`;
+  }
+  const dir = b.station > a.station ? '후방' : '전방';
+  return `${SIDE_LABEL[b.side]} 통로를 따라 ${dir}으로 이동하십시오.`;
+}
+
+function buildRouteVoice(route, riskMap, changed){
+  const parts = [];
+  Object.keys(state.fires).forEach(id => {
+    const n = NODES[id];
+    parts.push(`Deck ${n.deck} ${n.name}에서 화재가 발생했습니다. 해당 구역으로 이동하지 마십시오.`);
+  });
+  if (!route){
+    parts.push('시뮬레이션상 사용 가능한 대피경로가 없습니다.');
+    return parts.join(' ');
+  }
+  if (changed) parts.push('기존 대피 경로에 위험이 감지되어 새로운 경로로 재계산했습니다.');
+  if (route.path.length < 2){
+    parts.push('이미 안전구역에 도착했습니다.');
+  } else {
+    // 실제 계산된 첫 두 구간을 그대로 안내(가상 bestSide 평균이 아니라 Route Engine 출력 기준)
+    parts.push(describeStep(route.path[0], route.path[1]));
+    if (route.path.length > 2) parts.push(describeStep(route.path[1], route.path[2]));
+  }
+  return parts.join(' ');
+}
+
+function render(){
+  const deck = DECK_DEFS.find(d => d.id === state.activeDeck);
+  deckTitleEl.textContent = deck.name;
+
+  const { riskMap, doorStates, edgeRiskMap, route: routeResult, diagnosis } = evaluatePipeline(state.currentPosition);
+  const routeSet = new Set(routeResult ? routeResult.path : []);
+  const routeEdgeKeys = new Set();
+  if (routeResult){
+    for (let i=0;i<routeResult.path.length-1;i++) routeEdgeKeys.add(edgeKey(routeResult.path[i], routeResult.path[i+1]));
+  }
+
+  /* ---- SVG ---- */
+  svg.innerHTML = '';
+  svg.appendChild(svgEl('polygon', { points: hullPoints(deck), class:'hull' }));
+  svg.appendChild(svgEl('line', { x1:cx(STATION_X[0]-15), y1:cy(0), x2:cx(STATION_X[4]+15), y2:cy(0), class:'centerline' }));
+
+  const fwd = svgEl('text', { x:cx(STATION_X[0]-15)-2, y:cy(0)-30, class:'axis-note', 'text-anchor':'middle' }); fwd.textContent = 'FWD ▶';
+  svg.appendChild(fwd);
+  const aftLbl = svgEl('text', { x:cx(STATION_X[4]+15), y:cy(0)-30, class:'axis-note', 'text-anchor':'middle' }); aftLbl.textContent = '◀ AFT';
+  svg.appendChild(aftLbl);
+  const portLbl = svgEl('text', { x:16, y:cy(-halfBeamsOf(deck)[2]*0.55)-6, class:'axis-note' }); portLbl.textContent = 'PORT';
+  svg.appendChild(portLbl);
+  const stbdLbl = svgEl('text', { x:16, y:cy(halfBeamsOf(deck)[2]*0.55)+14, class:'axis-note' }); stbdLbl.textContent = 'STBD';
+  svg.appendChild(stbdLbl);
+
+  deckEdges(deck.id).forEach(e => {
+    const a = NODES[e.from], b = NODES[e.to];
+    const key = edgeKey(e.from, e.to);
+    const er = edgeRiskMap[key];
+    const doorClosed = er && (er.doorState === 'AUTO_CLOSED' || er.doorState === 'CLOSED');
+    const blocked = state.blockedEdges.has(key) || doorClosed;
+    const inRoute = routeEdgeKeys.has(key);
+    svg.appendChild(svgEl('line', {
+      x1:cx(a.x), y1:cy(a.y), x2:cx(b.x), y2:cy(b.y),
+      class: 'edge' + (inRoute ? ' in-route' : '') + (blocked ? ' is-blocked' : '')
+    }));
+    if (doorClosed){
+      const mx = cx((a.x+b.x)/2), my = cy((a.y+b.y)/2);
+      const doorLbl = svgEl('text', { x:mx, y:my, 'text-anchor':'middle', class:'stair-badge', fill:'var(--fire)' });
+      doorLbl.textContent = '🚪';
+      svg.appendChild(doorLbl);
+    }
+  });
+
+  deckNodes(deck.id).forEach(n => {
+    const status = nodeStatus(n.id, riskMap);
+    const inRoute = routeSet.has(n.id);
+    const g = svgEl('g', {});
+    g.style.cursor = 'pointer';
+    g.addEventListener('click', () => onNodeClick(n.id));
+
+    if (n.type === 'exit'){
+      g.appendChild(svgEl('rect', { x:cx(n.x)-7, y:cy(n.y)-7, width:14, height:14, transform:`rotate(45 ${cx(n.x)} ${cy(n.y)})`,
+        class:'node-exit status-'+status + (inRoute?' in-route':'') }));
+    } else if (n.type === 'room'){
+      g.appendChild(svgEl('rect', { x:cx(n.x)-5, y:cy(n.y)-5, width:10, height:10,
+        class:'node-room status-'+status + (inRoute?' in-route':'') }));
+    } else {
+      g.appendChild(svgEl('circle', { cx:cx(n.x), cy:cy(n.y), r:6,
+        class:'node-dot status-'+status + (inRoute?' in-route':'') }));
+    }
+    if (n.id === state.currentPosition){
+      g.appendChild(svgEl('circle', { cx:cx(n.x), cy:cy(n.y), r:11, fill:'none', stroke:'var(--accent)', 'stroke-width':1.5 }));
+    }
+    if (n.stair && n.stair.length){
+      const sb = svgEl('text', { x:cx(n.x), y:cy(n.y)+18, 'text-anchor':'middle', class:'stair-badge' });
+      sb.textContent = '⬍' + n.stair.join('/');
+      g.appendChild(sb);
+    }
+    const lbl = svgEl('text', { x:cx(n.x), y:cy(n.y)-9, 'text-anchor':'middle', class:'node-label' });
+    lbl.textContent = n.type === 'corridor' ? '' : n.name;
+    g.appendChild(lbl);
+
+    svg.appendChild(g);
+  });
+
+  /* ---- 화재 목록 ---- */
+  const fireIds = Object.keys(state.fires);
+  fireListEl.innerHTML = '';
+  fireEmptyEl.style.display = fireIds.length ? 'none' : 'block';
+  fireIds.forEach(id => {
+    const f = state.fires[id];
+    const n = NODES[id];
+    const li = document.createElement('li');
+    li.innerHTML = `<span><b>D${n.deck}</b> ${n.name} · ${f.temperature}°C / 연기 ${f.smoke}%</span>`;
+    const btn = document.createElement('button');
+    btn.textContent = '진압';
+    btn.addEventListener('click', () => { delete state.fires[id]; update(`D${n.deck} ${n.name} 화재 진압 완료`); });
+    li.appendChild(btn);
+    fireListEl.appendChild(li);
+  });
+
+  /* ---- 좌/중/우 안전도 ---- */
+  const sideNodes = { P:[], C:[], S:[] };
+  deckNodes(deck.id).filter(n=>n.type==='corridor').forEach(n => sideNodes[n.side].push(n.id));
+  const sideScore = {};
+  ['P','C','S'].forEach(side => {
+    const scores = sideNodes[side].map(id => statusScore(nodeStatus(id, riskMap)));
+    sideScore[side] = scores.length ? Math.round(scores.reduce((a,b)=>a+b,0)/scores.length) : 0;
+  });
+  scoreAreaEl.innerHTML = '';
+  ['P','C','S'].forEach(side => {
+    const row = document.createElement('div'); row.className = 'score-row';
+    const color = sideScore[side] >= 80 ? 'var(--safe)' : sideScore[side] >= 55 ? 'var(--caution)' : sideScore[side] >= 30 ? 'var(--high-risk)' : 'var(--fire)';
+    row.innerHTML = `<span class="label">${SIDE_LABEL[side]}</span>
+      <span class="score-bar"><span class="score-bar__fill" style="width:${sideScore[side]}%;background:${color}"></span></span>
+      <span class="num">${sideScore[side]}</span>`;
+    scoreAreaEl.appendChild(row);
+  });
+  const bestSide = ['P','C','S'].reduce((a,b) => sideScore[a] >= sideScore[b] ? a : b);
+  const worstSide = ['P','C','S'].reduce((a,b) => sideScore[a] <= sideScore[b] ? a : b);
+  if (Math.max(sideScore.P, sideScore.C, sideScore.S) < 20){
+    aiExplainEl.textContent = `현재 Deck ${deck.id}의 모든 통로 안전도가 매우 낮습니다(최고 ${Math.max(sideScore.P,sideScore.C,sideScore.S)}점). 계단을 통한 다른 Deck으로의 우회가 필요합니다.`;
+  } else {
+    aiExplainEl.textContent = `${SIDE_LABEL[bestSide]} 통로의 안전도(${sideScore[bestSide]})가 ${SIDE_LABEL[worstSide]} 통로(${sideScore[worstSide]})보다 높아 ${SIDE_LABEL[bestSide]} 경로를 우선 권장합니다.`;
+  }
+
+  /* ---- 경로 패널 ---- */
+  let voiceMessage = '';
+  const changed = state.prevPath && (!routeResult || state.prevPath.join() !== routeResult.path.join());
+  if (!routeResult){
+    const d = diagnosis || {};
+    routeTextEl.innerHTML = `<span class="route-none">SAFE ROUTE NOT FOUND — 시뮬레이션상 사용 가능한 대피경로가 없습니다.</span>
+      <div style="margin-top:8px;font-size:11px;color:var(--text-muted);line-height:1.8;">
+        현재 위치: ${labelOf(state.currentPosition)}<br>
+        화재/심각 위험 구역 수(도달 가능 범위 내): ${d.blockedZoneCount ?? 0}${d.blockedZoneNames && d.blockedZoneNames.length ? ' (' + d.blockedZoneNames.join(', ') + ')' : ''}<br>
+        도달 가능한 출구 수: ${d.reachableExitCount ?? 0} / 2<br>
+        가장 가까운 안전(LOW) 구역: ${d.nearestSafeZone ? d.nearestSafeZone + ' (거리 약 ' + d.nearestSafeDistance + ')' : '없음'}
+      </div>`;
+    routeCostEl.textContent = '';
+    deckJumpEl.innerHTML = '';
+    voiceMessage = buildRouteVoice(null, riskMap, changed);
+    state.routeDeckList = [];
+  } else {
+    routeTextEl.innerHTML = routeResult.path.map((id,i) => {
+      const n = NODES[id];
+      const txt = n.type === 'exit' ? n.name : `D${n.deck} ${n.name}`;
+      return i === routeResult.path.length-1 ? `<span class="seg"><b>${txt}</b></span>` : txt;
+    }).join(' → ');
+    routeCostEl.textContent = `경로 위험도 점수: ${routeResult.cost} (낮을수록 안전)`;
+
+    const decksInPath = [...new Set(routeResult.path.map(id => NODES[id].deck))];
+    state.routeDeckList = decksInPath;
+    deckJumpEl.innerHTML = '';
+    if (decksInPath.length > 1){
+      const prevBtn = document.createElement('button');
+      prevBtn.textContent = '◀ 이전 Deck 경로';
+      prevBtn.addEventListener('click', () => {
+        const cur = decksInPath.indexOf(state.activeDeck);
+        const nextIdx = cur > 0 ? cur - 1 : decksInPath.length - 1;
+        state.activeDeck = decksInPath[nextIdx]; update();
+      });
+      const nextBtn = document.createElement('button');
+      nextBtn.textContent = '다음 Deck 경로 ▶';
+      nextBtn.addEventListener('click', () => {
+        const cur = decksInPath.indexOf(state.activeDeck);
+        const nextIdx = cur >= 0 && cur < decksInPath.length-1 ? cur + 1 : 0;
+        state.activeDeck = decksInPath[nextIdx]; update();
+      });
+      deckJumpEl.appendChild(prevBtn); deckJumpEl.appendChild(nextBtn);
+    }
+
+    // 음성 안내는 좌/우 평균 안전도(bestSide)가 아니라 실제 계산된 Route의 다음 hop을 그대로 사용한다.
+    voiceMessage = buildRouteVoice(routeResult, riskMap, changed);
+  }
+  voiceBoxEl.textContent = voiceMessage;
+
+  /* ---- 좌표 정보 / 실시간 위험 모니터 (섹션 18: LIVE RISK MONITOR) ---- */
+  {
+    const focusId = state.selectedCoord || state.currentPosition;
+    const n = NODES[focusId];
+    const r = riskMap[n.id];
+    const doorInfo = state.selectedCoord ? '' : `<div class="coord-row"><span>표시 기준</span><b>현재 위치 (노드 클릭 시 해당 위치로 전환)</b></div>`;
+    coordBoxEl.innerHTML = `
+      ${doorInfo}
+      <div class="coord-row"><span>Deck</span><b>${n.deck}</b></div>
+      <div class="coord-row"><span>Node ID</span><b>${n.id}</b></div>
+      <div class="coord-row"><span>구역</span><b>${n.name}</b></div>
+      <div class="coord-row"><span>X (선수→함미)</span><b>${n.x.toFixed(1)}</b></div>
+      <div class="coord-row"><span>Y (좌현←→우현)</span><b>${n.y.toFixed(1)}</b></div>
+      <div class="coord-row"><span>기준선 대비</span><b>${n.y < 0 ? '좌현' : n.y > 0 ? '우현' : '중앙선'}</b></div>
+      <div class="coord-row"><span>온도(추정)</span><b>${r.temperature}°C</b></div>
+      <div class="coord-row"><span>연기(추정)</span><b>${r.smoke}%</b></div>
+      <div class="coord-row"><span>AI 화재확률</span><b>${Math.round(r.fireProbability*100)}%</b></div>
+      <div class="coord-row"><span>위험도 점수(0~100)</span><b>${r.riskScore.toFixed(0)}</b></div>
+      <div class="coord-row"><span>규칙기반 최종상태</span><b style="color:var(${STATUS_VAR[r.status]})">${STATUS_LABEL[r.status]}</b></div>`;
+  }
+
+  document.getElementById('stateJsonView').textContent = JSON.stringify({
+    currentPosition: state.currentPosition,
+    fires: state.fires,
+    blockedEdges: [...state.blockedEdges],
+    manualDoors: state.manualDoors,
+    activeDeck: state.activeDeck
+  }, null, 2);
+  document.getElementById('riskJsonView').textContent = JSON.stringify({ nodeRisk: riskMap, doorStates, edgeRisk: edgeRiskMap }, null, 2);
+  document.getElementById('routeJsonView').textContent = JSON.stringify(routeResult || diagnosis, null, 2);
+  jsonViewEl.textContent = JSON.stringify(buildShipLayoutJSON(), null, 2);
+
+  state.prevPath = routeResult ? routeResult.path : null;
+  return voiceMessage;
+}
+
+function buildShipLayoutJSON(){
+  return {
+    ship: SHIP,
+    coordinateSystem: { x:'bow_to_stern (0~170)', y:'port_to_starboard (-, 0, +)', z:'deck (1~5)' },
+    decks: DECK_DEFS.map(d => ({
+      id: d.id, name: d.name,
+      nodes: deckNodes(d.id).map(n => ({ id:n.id, type:n.type, name:n.name, x:n.x, y:n.y })),
+      edges: deckEdges(d.id).map(e => ({ id:e.id, from:e.from, to:e.to, distance:e.distance }))
+    }))
+  };
+}
+
+/* ===================================================================
+   7. 이벤트 / 상호작용
+=================================================================== */
+function pushLog(text){
+  const time = new Date().toLocaleTimeString('ko-KR', { hour12:false });
+  state.log.unshift({ time, text });
+  state.log = state.log.slice(0, 30);
+  logListEl.innerHTML = state.log.map(e => `<li><span>[${e.time}]</span>${e.text}</li>`).join('');
+}
+
+let lastMessage = '';
+function speak(text){
+  if (!('speechSynthesis' in window) || !text) return;
+  window.speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ko-KR'; u.rate = 1.0;
+  window.speechSynthesis.speak(u);
+}
+document.getElementById('speakBtn').addEventListener('click', () => speak(lastMessage));
+
+function update(logText){
+  const msg = render();
+  lastMessage = msg;
+  if (logText) pushLog(logText);
+  if (document.getElementById('autoSpeak').checked) speak(msg);
+  renderDeckTabs();
+  refresh3DFromCurrentState();
+}
+
+function onNodeClick(nodeId){
+  const n = NODES[nodeId];
+  if (state.mode === 'inspect'){
+    state.selectedCoord = nodeId;
+    update();
+    return;
+  }
+  if (state.mode === 'fire'){
+    if (n.type === 'sink') return;
+    if (state.fires[nodeId]){ delete state.fires[nodeId]; update(`D${n.deck} ${n.name} 화재 해제`); return; }
+    const intensity = parseFloat(document.getElementById('intensityRange').value);
+    state.fires[nodeId] = {
+      temperature: Math.round(280 + intensity*140),
+      smoke: Math.round(40 + intensity*45),
+      intensity, rawFire:true
+    };
+    update(`D${n.deck} ${n.name} 화재 발생 (강도 ${intensity})`);
+    return;
+  }
+  if (state.mode === 'position'){
+    if (n.type === 'sink' || n.type === 'exit') return;
+    state.currentPosition = nodeId;
+    update(`현재 위치를 D${n.deck} ${n.name}(으)로 지정`);
+  }
+}
+
+document.querySelectorAll('input[name=mode]').forEach(r => {
+  r.addEventListener('change', e => { state.mode = e.target.value; });
+});
+document.getElementById('intensityRange').addEventListener('input', e => {
+  document.getElementById('intensityVal').textContent = e.target.value;
+});
+
+document.getElementById('clearFiresBtn').addEventListener('click', () => {
+  state.fires = {}; state.manualDoors = {};
+  update('모든 화재 초기화 (방화문도 개방)');
+});
+document.getElementById('resetAllBtn').addEventListener('click', () => {
+  state.fires = {}; state.blockedEdges = new Set(); state.manualDoors = {};
+  state.currentPosition = 'D3_2_C'; state.prevPath = null; state.selectedCoord = null;
+  state.activeDeck = 3;
+  update('시스템 전체 초기화 완료');
+});
+
+/* ===================================================================
+   8. Demo 시나리오
+=================================================================== */
+function resetForDemo(){
+  state.fires = {}; state.blockedEdges = new Set(); state.manualDoors = {}; state.selectedCoord = null;
+}
+document.querySelectorAll('[data-demo]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const n = btn.dataset.demo;
+    resetForDemo();
+    if (n === '1'){
+      state.activeDeck = 3; state.currentPosition = 'D3_2_C';
+      state.fires['D3_1_P'] = { temperature:360, smoke:70, intensity:0.85 };
+      pushLog('Demo① Deck3 좌현 화재 — 우현 대피경로 확인');
+    } else if (n === '2'){
+      state.activeDeck = 3; state.currentPosition = 'D3_2_C';
+      state.fires['D3_3_S'] = { temperature:355, smoke:68, intensity:0.85 };
+      pushLog('Demo② Deck3 우현 화재 — 좌현 대피경로 확인');
+    } else if (n === '3'){
+      state.activeDeck = 4; state.currentPosition = 'D4_2_C';
+      state.fires['D4_2_C'] = { temperature:400, smoke:80, intensity:0.9 };
+      pushLog('Demo③ Deck4 중앙 화재 — 좌/우 안전도 비교');
+    } else if (n === '4'){
+      state.activeDeck = 4; state.currentPosition = 'D4_1_P';
+      state.fires['D4_1_P'] = { temperature:380, smoke:75, intensity:0.85 };
+      state.fires['D3_2_C'] = { temperature:340, smoke:60, intensity:0.7 };
+      pushLog('Demo④ Deck4 좌현 + Deck3 중앙 동시 화재 — 다층 재계산');
+    } else if (n === '5'){
+      state.activeDeck = 3; state.currentPosition = 'D3_2_C';
+      state.fires['D3_1_P'] = { temperature:360, smoke:70, intensity:0.85 };
+      const { route: r } = evaluatePipeline(state.currentPosition);
+      if (r && r.path.length > 1){
+        const key = edgeKey(r.path[0], r.path[1]);
+        state.blockedEdges.add(key);
+      }
+      pushLog('Demo⑤ 초기 경로 확보 후 첫 통로 강제 차단 — 실시간 재계산');
+    }
+    update();
+  });
+});
+
+/* ===================================================================
+   9. Simulation Mode (자동 타임라인 시연)
+   START/PAUSE/STOP/RESET 가능. 실제 화재 대신 정해진 시나리오를
+   시간에 따라 자동으로 재생하여 발표용 데모에 사용한다.
+=================================================================== */
+/* ===================================================================
+   9. Simulation Mode (자동 타임라인 시연) — 섹션 19의 T=0~30 시나리오를
+   실제 상태 변화(화재 성장/방화문 자동폐쇄/경로 재계산)로 그대로 재현한다.
+   로그만 찍고 끝나지 않도록, 각 단계는 state.fires/state.manualDoors/
+   state.currentPosition을 실제로 변경한 뒤 update()를 호출해 화면·음성·
+   경로가 전부 함께 갱신되게 한다. START/PAUSE/STOP 가능.
+=================================================================== */
+function growFires(ticks){
+  Object.keys(state.fires).forEach(id => {
+    const f = state.fires[id];
+    f.temperature = Math.min(550, f.temperature + 35*ticks);
+    f.smoke = Math.min(100, f.smoke + 6*ticks);
+    f.intensity = Math.min(1.0, f.intensity + 0.06*ticks);
+  });
+}
+
+const DOOR_D3_1P_2P = edgeKey('D3_1_P', 'D3_2_P');
+
+const SIM_TIMELINE = [
+  { t:0, run:() => {
+      resetForDemo(); state.activeDeck = 3; state.currentPosition = 'D3_2_C';
+      pushLog('✅ T=0 정상 상태 — 승조원 위치 D3_2_C');
+  }},
+  { t:5, run:() => {
+      state.fires['D3_1_P'] = { temperature:280, smoke:45, intensity:0.5, rawFire:true };
+      pushLog('🔥 T=5 D3_1_P 화재 발생');
+  }},
+  { t:10, run:() => {
+      growFires(1);
+      const f = state.fires['D3_1_P'];
+      pushLog(`🌡 T=10 D3_1_P 온도=${f.temperature.toFixed(0)}℃ 연기=${f.smoke.toFixed(0)}% (성장 중)`);
+  }},
+  { t:15, run:() => {
+      pushLog('🌫 T=15 좌현 인접 구역 위험도 상승 — 기존 경로가 위험해질 수 있음');
+  }},
+  { t:20, run:() => {
+      growFires(1.5);
+      state.manualDoors[DOOR_D3_1P_2P] = 'AUTO_CLOSED';
+      pushLog('🚪 T=20 D3_1_P↔D3_2_P 방화문 자동 폐쇄 (좌현 통로 CRITICAL)');
+  }},
+  { t:22, run:() => {
+      const { route } = evaluatePipeline(state.currentPosition);
+      const routeTxt = route ? route.path.join(' → ') : '(경로 없음)';
+      pushLog(`🧭 T=22 Route Engine 재계산: ${routeTxt}`);
+  }},
+  { t:25, run:() => {
+      pushLog(`🔈 T=25 음성 안내: ${lastMessage}`);
+      pushLog('🟢 T=25 새로운 경로로 대피 유도 (LED: 신규 경로만 GREEN)');
+  }},
+  { t:30, run:() => {
+      const { route } = evaluatePipeline(state.currentPosition);
+      if (route && route.path.length){
+        state.currentPosition = route.path[route.path.length-1];
+      }
+      const arrived = state.currentPosition === 'EXIT_FWD' || state.currentPosition === 'EXIT_AFT';
+      pushLog(arrived ? '🏁 T=30 안전구역 도착 — 시뮬레이션 종료' : '🏁 T=30 이동 완료 — 시뮬레이션 종료');
+  }}
+];
+const sim = { running:false, elapsed:0, timer:null, firedIdx:0 };
+
+function simTick(){
+  sim.elapsed += 1;
+  const mm = String(Math.floor(sim.elapsed/60)).padStart(2,'0');
+  const ss = String(sim.elapsed%60).padStart(2,'0');
+  document.getElementById('simClock').textContent = `${mm}:${ss}`;
+  while (sim.firedIdx < SIM_TIMELINE.length && SIM_TIMELINE[sim.firedIdx].t <= sim.elapsed){
+    const oldPath = state.prevPath ? state.prevPath.join() : null;
+    SIM_TIMELINE[sim.firedIdx].run();
+    sim.firedIdx += 1;
+    update();
+    const newPath = state.prevPath ? state.prevPath.join() : null;
+    if (oldPath !== null && newPath !== null && oldPath !== newPath){
+      pushLog(`⚠ 기존 대피경로 → 신규 대피경로 변경 감지 (재탐색 완료)`);
+    }
+  }
+  if (sim.firedIdx >= SIM_TIMELINE.length){
+    sim.running = false;
+    if (sim.timer) clearInterval(sim.timer);
+  }
+}
+document.getElementById('simStart').addEventListener('click', () => {
+  if (sim.running) return;
+  sim.running = true;
+  if (sim.timer) clearInterval(sim.timer);
+  sim.timer = setInterval(simTick, 1000);
+  pushLog('▶ SIMULATION START'); update();
+});
+document.getElementById('simPause').addEventListener('click', () => {
+  sim.running = false;
+  if (sim.timer) clearInterval(sim.timer);
+  pushLog('⏸ SIMULATION PAUSE');
+});
+document.getElementById('simStop').addEventListener('click', () => {
+  sim.running = false;
+  if (sim.timer) clearInterval(sim.timer);
+  sim.elapsed = 0; sim.firedIdx = 0;
+  document.getElementById('simClock').textContent = '00:00';
+  pushLog('⏹ SIMULATION STOP'); resetForDemo(); update();
+});
+
+/* ===================================================================
+   10. 시계 & 초기 실행
+=================================================================== */
+function tickClock(){ document.getElementById('clock').textContent = new Date().toLocaleTimeString('ko-KR', { hour12:false }); }
+tickClock(); setInterval(tickClock, 1000);
+
+renderLegend();
+renderDeckTabs();
+update('시스템 시작 — 5개 Deck 그래프 생성 완료, 모든 구역 안전');
+
+})();
+</script>
+</body>
+</html>

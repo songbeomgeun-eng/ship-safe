@@ -1,0 +1,5 @@
+__pycache__/
+*.pyc
+.venv/
+# 공개 저장소에 올리지 않는 문서
+proposal.pdf
