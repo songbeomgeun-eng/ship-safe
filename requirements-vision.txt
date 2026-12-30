@@ -1,0 +1,4 @@
+# 녹화 영상 시연 모드 (PC)
+-r requirements.txt
+opencv-python-headless
+onnxruntime

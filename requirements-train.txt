@@ -1,0 +1,4 @@
+# 화재·연기 모델 학습과 ONNX 내보내기 (Ultralytics는 AGPL-3.0)
+ultralytics
+onnx
+onnxruntime

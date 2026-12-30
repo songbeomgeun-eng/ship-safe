@@ -1,0 +1,2022 @@
+{
+  "ship": {
+    "name": "Virtual Aegis-class Destroyer (가상)",
+    "length": 170,
+    "beam": 21.6,
+    "decks": 5
+  },
+  "coordinateSystem": {
+    "x": "bow_to_stern",
+    "y": "port_to_starboard",
+    "z": "deck"
+  },
+  "nodes": [
+    {
+      "id": "D1_0_P",
+      "deck": 1,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 20,
+      "y": -1.254,
+      "side": "P"
+    },
+    {
+      "id": "D1_0_C",
+      "deck": 1,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 20,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D1_0_S",
+      "deck": 1,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 20,
+      "y": 1.254,
+      "side": "S"
+    },
+    {
+      "id": "D1_1_P",
+      "deck": 1,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 50,
+      "y": -3.3440000000000003,
+      "side": "P"
+    },
+    {
+      "id": "D1_1_C",
+      "deck": 1,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 50,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D1_1_S",
+      "deck": 1,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 50,
+      "y": 3.3440000000000003,
+      "side": "S"
+    },
+    {
+      "id": "D1_2_P",
+      "deck": 1,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 80,
+      "y": -4.18,
+      "side": "P"
+    },
+    {
+      "id": "D1_2_C",
+      "deck": 1,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 80,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D1_2_S",
+      "deck": 1,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 80,
+      "y": 4.18,
+      "side": "S"
+    },
+    {
+      "id": "D1_3_P",
+      "deck": 1,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 110,
+      "y": -3.5530000000000004,
+      "side": "P"
+    },
+    {
+      "id": "D1_3_C",
+      "deck": 1,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 110,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D1_3_S",
+      "deck": 1,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 110,
+      "y": 3.5530000000000004,
+      "side": "S"
+    },
+    {
+      "id": "D1_4_P",
+      "deck": 1,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 140,
+      "y": -2.09,
+      "side": "P"
+    },
+    {
+      "id": "D1_4_C",
+      "deck": 1,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 140,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D1_4_S",
+      "deck": 1,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 140,
+      "y": 2.09,
+      "side": "S"
+    },
+    {
+      "id": "D1_R0",
+      "deck": 1,
+      "type": "room",
+      "name": "함교",
+      "x": 32,
+      "y": -12.0,
+      "side": "C"
+    },
+    {
+      "id": "D1_R1",
+      "deck": 1,
+      "type": "room",
+      "name": "통신실",
+      "x": 62,
+      "y": -12.344000000000001,
+      "side": "P"
+    },
+    {
+      "id": "D1_R2",
+      "deck": 1,
+      "type": "room",
+      "name": "지휘통제실",
+      "x": 92,
+      "y": -12.0,
+      "side": "C"
+    },
+    {
+      "id": "D1_R3",
+      "deck": 1,
+      "type": "room",
+      "name": "레이더실",
+      "x": 122,
+      "y": 12.553,
+      "side": "S"
+    },
+    {
+      "id": "D1_R4",
+      "deck": 1,
+      "type": "room",
+      "name": "헬기격납고",
+      "x": 152,
+      "y": -12.0,
+      "side": "C"
+    },
+    {
+      "id": "D2_0_P",
+      "deck": 2,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 20,
+      "y": -1.551,
+      "side": "P"
+    },
+    {
+      "id": "D2_0_C",
+      "deck": 2,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 20,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D2_0_S",
+      "deck": 2,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 20,
+      "y": 1.551,
+      "side": "S"
+    },
+    {
+      "id": "D2_1_P",
+      "deck": 2,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 50,
+      "y": -4.136000000000001,
+      "side": "P"
+    },
+    {
+      "id": "D2_1_C",
+      "deck": 2,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 50,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D2_1_S",
+      "deck": 2,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 50,
+      "y": 4.136000000000001,
+      "side": "S"
+    },
+    {
+      "id": "D2_2_P",
+      "deck": 2,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 80,
+      "y": -5.170000000000001,
+      "side": "P"
+    },
+    {
+      "id": "D2_2_C",
+      "deck": 2,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 80,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D2_2_S",
+      "deck": 2,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 80,
+      "y": 5.170000000000001,
+      "side": "S"
+    },
+    {
+      "id": "D2_3_P",
+      "deck": 2,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 110,
+      "y": -4.394500000000001,
+      "side": "P"
+    },
+    {
+      "id": "D2_3_C",
+      "deck": 2,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 110,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D2_3_S",
+      "deck": 2,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 110,
+      "y": 4.394500000000001,
+      "side": "S"
+    },
+    {
+      "id": "D2_4_P",
+      "deck": 2,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 140,
+      "y": -2.5850000000000004,
+      "side": "P"
+    },
+    {
+      "id": "D2_4_C",
+      "deck": 2,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 140,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D2_4_S",
+      "deck": 2,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 140,
+      "y": 2.5850000000000004,
+      "side": "S"
+    },
+    {
+      "id": "D2_R0",
+      "deck": 2,
+      "type": "room",
+      "name": "통신전자실",
+      "x": 32,
+      "y": -10.551,
+      "side": "P"
+    },
+    {
+      "id": "D2_R1",
+      "deck": 2,
+      "type": "room",
+      "name": "전투체계실",
+      "x": 62,
+      "y": -12.0,
+      "side": "C"
+    },
+    {
+      "id": "D2_R2",
+      "deck": 2,
+      "type": "room",
+      "name": "무장구역",
+      "x": 92,
+      "y": 14.170000000000002,
+      "side": "S"
+    },
+    {
+      "id": "D2_R3",
+      "deck": 2,
+      "type": "room",
+      "name": "VLS 구역",
+      "x": 122,
+      "y": -13.3945,
+      "side": "P"
+    },
+    {
+      "id": "D2_R4",
+      "deck": 2,
+      "type": "room",
+      "name": "생활공간",
+      "x": 152,
+      "y": -12.0,
+      "side": "C"
+    },
+    {
+      "id": "D3_0_P",
+      "deck": 3,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 20,
+      "y": -1.7820000000000003,
+      "side": "P"
+    },
+    {
+      "id": "D3_0_C",
+      "deck": 3,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 20,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D3_0_S",
+      "deck": 3,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 20,
+      "y": 1.7820000000000003,
+      "side": "S"
+    },
+    {
+      "id": "D3_1_P",
+      "deck": 3,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 50,
+      "y": -4.752000000000001,
+      "side": "P"
+    },
+    {
+      "id": "D3_1_C",
+      "deck": 3,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 50,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D3_1_S",
+      "deck": 3,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 50,
+      "y": 4.752000000000001,
+      "side": "S"
+    },
+    {
+      "id": "D3_2_P",
+      "deck": 3,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 80,
+      "y": -5.940000000000001,
+      "side": "P"
+    },
+    {
+      "id": "D3_2_C",
+      "deck": 3,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 80,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D3_2_S",
+      "deck": 3,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 80,
+      "y": 5.940000000000001,
+      "side": "S"
+    },
+    {
+      "id": "D3_3_P",
+      "deck": 3,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 110,
+      "y": -5.049,
+      "side": "P"
+    },
+    {
+      "id": "D3_3_C",
+      "deck": 3,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 110,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D3_3_S",
+      "deck": 3,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 110,
+      "y": 5.049,
+      "side": "S"
+    },
+    {
+      "id": "D3_4_P",
+      "deck": 3,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 140,
+      "y": -2.9700000000000006,
+      "side": "P"
+    },
+    {
+      "id": "D3_4_C",
+      "deck": 3,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 140,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D3_4_S",
+      "deck": 3,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 140,
+      "y": 2.9700000000000006,
+      "side": "S"
+    },
+    {
+      "id": "D3_R0",
+      "deck": 3,
+      "type": "room",
+      "name": "의무실",
+      "x": 32,
+      "y": 10.782,
+      "side": "S"
+    },
+    {
+      "id": "D3_R1",
+      "deck": 3,
+      "type": "room",
+      "name": "승조원 침실 A",
+      "x": 62,
+      "y": -13.752,
+      "side": "P"
+    },
+    {
+      "id": "D3_R2",
+      "deck": 3,
+      "type": "room",
+      "name": "식당",
+      "x": 92,
+      "y": -12.0,
+      "side": "C"
+    },
+    {
+      "id": "D3_R3",
+      "deck": 3,
+      "type": "room",
+      "name": "승조원 침실 B",
+      "x": 122,
+      "y": 14.049,
+      "side": "S"
+    },
+    {
+      "id": "D3_R4",
+      "deck": 3,
+      "type": "room",
+      "name": "휴게실",
+      "x": 152,
+      "y": -11.97,
+      "side": "P"
+    },
+    {
+      "id": "D4_0_P",
+      "deck": 4,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 20,
+      "y": -1.6829999999999998,
+      "side": "P"
+    },
+    {
+      "id": "D4_0_C",
+      "deck": 4,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 20,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D4_0_S",
+      "deck": 4,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 20,
+      "y": 1.6829999999999998,
+      "side": "S"
+    },
+    {
+      "id": "D4_1_P",
+      "deck": 4,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 50,
+      "y": -4.488,
+      "side": "P"
+    },
+    {
+      "id": "D4_1_C",
+      "deck": 4,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 50,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D4_1_S",
+      "deck": 4,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 50,
+      "y": 4.488,
+      "side": "S"
+    },
+    {
+      "id": "D4_2_P",
+      "deck": 4,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 80,
+      "y": -5.61,
+      "side": "P"
+    },
+    {
+      "id": "D4_2_C",
+      "deck": 4,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 80,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D4_2_S",
+      "deck": 4,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 80,
+      "y": 5.61,
+      "side": "S"
+    },
+    {
+      "id": "D4_3_P",
+      "deck": 4,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 110,
+      "y": -4.7685,
+      "side": "P"
+    },
+    {
+      "id": "D4_3_C",
+      "deck": 4,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 110,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D4_3_S",
+      "deck": 4,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 110,
+      "y": 4.7685,
+      "side": "S"
+    },
+    {
+      "id": "D4_4_P",
+      "deck": 4,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 140,
+      "y": -2.805,
+      "side": "P"
+    },
+    {
+      "id": "D4_4_C",
+      "deck": 4,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 140,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D4_4_S",
+      "deck": 4,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 140,
+      "y": 2.805,
+      "side": "S"
+    },
+    {
+      "id": "D4_R0",
+      "deck": 4,
+      "type": "room",
+      "name": "기어룸",
+      "x": 32,
+      "y": -12.0,
+      "side": "C"
+    },
+    {
+      "id": "D4_R1",
+      "deck": 4,
+      "type": "room",
+      "name": "가스터빈 엔진실",
+      "x": 62,
+      "y": -13.488,
+      "side": "P"
+    },
+    {
+      "id": "D4_R2",
+      "deck": 4,
+      "type": "room",
+      "name": "발전실",
+      "x": 92,
+      "y": 14.61,
+      "side": "S"
+    },
+    {
+      "id": "D4_R3",
+      "deck": 4,
+      "type": "room",
+      "name": "연료저장구역",
+      "x": 122,
+      "y": -13.7685,
+      "side": "P"
+    },
+    {
+      "id": "D4_R4",
+      "deck": 4,
+      "type": "room",
+      "name": "추진기관실",
+      "x": 152,
+      "y": -12.0,
+      "side": "C"
+    },
+    {
+      "id": "D5_0_P",
+      "deck": 5,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 20,
+      "y": -1.089,
+      "side": "P"
+    },
+    {
+      "id": "D5_0_C",
+      "deck": 5,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 20,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D5_0_S",
+      "deck": 5,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 20,
+      "y": 1.089,
+      "side": "S"
+    },
+    {
+      "id": "D5_1_P",
+      "deck": 5,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 50,
+      "y": -2.9040000000000004,
+      "side": "P"
+    },
+    {
+      "id": "D5_1_C",
+      "deck": 5,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 50,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D5_1_S",
+      "deck": 5,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 50,
+      "y": 2.9040000000000004,
+      "side": "S"
+    },
+    {
+      "id": "D5_2_P",
+      "deck": 5,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 80,
+      "y": -3.63,
+      "side": "P"
+    },
+    {
+      "id": "D5_2_C",
+      "deck": 5,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 80,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D5_2_S",
+      "deck": 5,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 80,
+      "y": 3.63,
+      "side": "S"
+    },
+    {
+      "id": "D5_3_P",
+      "deck": 5,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 110,
+      "y": -3.0855,
+      "side": "P"
+    },
+    {
+      "id": "D5_3_C",
+      "deck": 5,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 110,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D5_3_S",
+      "deck": 5,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 110,
+      "y": 3.0855,
+      "side": "S"
+    },
+    {
+      "id": "D5_4_P",
+      "deck": 5,
+      "type": "corridor",
+      "name": "좌현 통로",
+      "x": 140,
+      "y": -1.815,
+      "side": "P"
+    },
+    {
+      "id": "D5_4_C",
+      "deck": 5,
+      "type": "corridor",
+      "name": "중앙 통로",
+      "x": 140,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "D5_4_S",
+      "deck": 5,
+      "type": "corridor",
+      "name": "우현 통로",
+      "x": 140,
+      "y": 1.815,
+      "side": "S"
+    },
+    {
+      "id": "D5_R0",
+      "deck": 5,
+      "type": "room",
+      "name": "배관구역",
+      "x": 32,
+      "y": -12.0,
+      "side": "C"
+    },
+    {
+      "id": "D5_R1",
+      "deck": 5,
+      "type": "room",
+      "name": "전기전자장비실",
+      "x": 62,
+      "y": 11.904,
+      "side": "S"
+    },
+    {
+      "id": "D5_R2",
+      "deck": 5,
+      "type": "room",
+      "name": "장비창고",
+      "x": 92,
+      "y": -12.629999999999999,
+      "side": "P"
+    },
+    {
+      "id": "D5_R3",
+      "deck": 5,
+      "type": "room",
+      "name": "저장고 A",
+      "x": 122,
+      "y": 12.0855,
+      "side": "S"
+    },
+    {
+      "id": "D5_R4",
+      "deck": 5,
+      "type": "room",
+      "name": "저장고 B",
+      "x": 152,
+      "y": -10.815,
+      "side": "P"
+    },
+    {
+      "id": "EXIT_FWD",
+      "deck": 1,
+      "type": "exit",
+      "name": "전방 비상 출구",
+      "x": 4,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "EXIT_AFT",
+      "deck": 1,
+      "type": "exit",
+      "name": "후방 비상 출구",
+      "x": 156,
+      "y": 0.0,
+      "side": "C"
+    },
+    {
+      "id": "SAFE_EXIT",
+      "deck": 0,
+      "type": "sink",
+      "name": "안전구역",
+      "x": 0.0,
+      "y": 0.0,
+      "side": "C"
+    }
+  ],
+  "edges": [
+    {
+      "id": "D1_0_C__D1_0_P",
+      "from": "D1_0_P",
+      "to": "D1_0_C",
+      "distance": 3,
+      "type": "lateral"
+    },
+    {
+      "id": "D1_0_C__D1_0_S",
+      "from": "D1_0_C",
+      "to": "D1_0_S",
+      "distance": 3,
+      "type": "lateral"
+    },
+    {
+      "id": "D1_1_C__D1_1_P",
+      "from": "D1_1_P",
+      "to": "D1_1_C",
+      "distance": 3.3440000000000003,
+      "type": "lateral"
+    },
+    {
+      "id": "D1_1_C__D1_1_S",
+      "from": "D1_1_C",
+      "to": "D1_1_S",
+      "distance": 3.3440000000000003,
+      "type": "lateral"
+    },
+    {
+      "id": "D1_2_C__D1_2_P",
+      "from": "D1_2_P",
+      "to": "D1_2_C",
+      "distance": 4.18,
+      "type": "lateral"
+    },
+    {
+      "id": "D1_2_C__D1_2_S",
+      "from": "D1_2_C",
+      "to": "D1_2_S",
+      "distance": 4.18,
+      "type": "lateral"
+    },
+    {
+      "id": "D1_3_C__D1_3_P",
+      "from": "D1_3_P",
+      "to": "D1_3_C",
+      "distance": 3.5530000000000004,
+      "type": "lateral"
+    },
+    {
+      "id": "D1_3_C__D1_3_S",
+      "from": "D1_3_C",
+      "to": "D1_3_S",
+      "distance": 3.5530000000000004,
+      "type": "lateral"
+    },
+    {
+      "id": "D1_4_C__D1_4_P",
+      "from": "D1_4_P",
+      "to": "D1_4_C",
+      "distance": 3,
+      "type": "lateral"
+    },
+    {
+      "id": "D1_4_C__D1_4_S",
+      "from": "D1_4_C",
+      "to": "D1_4_S",
+      "distance": 3,
+      "type": "lateral"
+    },
+    {
+      "id": "D1_0_P__D1_1_P",
+      "from": "D1_0_P",
+      "to": "D1_1_P",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D1_0_C__D1_1_C",
+      "from": "D1_0_C",
+      "to": "D1_1_C",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D1_0_S__D1_1_S",
+      "from": "D1_0_S",
+      "to": "D1_1_S",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D1_1_P__D1_2_P",
+      "from": "D1_1_P",
+      "to": "D1_2_P",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D1_1_C__D1_2_C",
+      "from": "D1_1_C",
+      "to": "D1_2_C",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D1_1_S__D1_2_S",
+      "from": "D1_1_S",
+      "to": "D1_2_S",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D1_2_P__D1_3_P",
+      "from": "D1_2_P",
+      "to": "D1_3_P",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D1_2_C__D1_3_C",
+      "from": "D1_2_C",
+      "to": "D1_3_C",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D1_2_S__D1_3_S",
+      "from": "D1_2_S",
+      "to": "D1_3_S",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D1_3_P__D1_4_P",
+      "from": "D1_3_P",
+      "to": "D1_4_P",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D1_3_C__D1_4_C",
+      "from": "D1_3_C",
+      "to": "D1_4_C",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D1_3_S__D1_4_S",
+      "from": "D1_3_S",
+      "to": "D1_4_S",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D1_0_C__D1_R0",
+      "from": "D1_R0",
+      "to": "D1_0_C",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D1_1_P__D1_R1",
+      "from": "D1_R1",
+      "to": "D1_1_P",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D1_2_C__D1_R2",
+      "from": "D1_R2",
+      "to": "D1_2_C",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D1_3_S__D1_R3",
+      "from": "D1_R3",
+      "to": "D1_3_S",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D1_4_C__D1_R4",
+      "from": "D1_R4",
+      "to": "D1_4_C",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D2_0_C__D2_0_P",
+      "from": "D2_0_P",
+      "to": "D2_0_C",
+      "distance": 3,
+      "type": "lateral"
+    },
+    {
+      "id": "D2_0_C__D2_0_S",
+      "from": "D2_0_C",
+      "to": "D2_0_S",
+      "distance": 3,
+      "type": "lateral"
+    },
+    {
+      "id": "D2_1_C__D2_1_P",
+      "from": "D2_1_P",
+      "to": "D2_1_C",
+      "distance": 4.136000000000001,
+      "type": "lateral"
+    },
+    {
+      "id": "D2_1_C__D2_1_S",
+      "from": "D2_1_C",
+      "to": "D2_1_S",
+      "distance": 4.136000000000001,
+      "type": "lateral"
+    },
+    {
+      "id": "D2_2_C__D2_2_P",
+      "from": "D2_2_P",
+      "to": "D2_2_C",
+      "distance": 5.170000000000001,
+      "type": "lateral"
+    },
+    {
+      "id": "D2_2_C__D2_2_S",
+      "from": "D2_2_C",
+      "to": "D2_2_S",
+      "distance": 5.170000000000001,
+      "type": "lateral"
+    },
+    {
+      "id": "D2_3_C__D2_3_P",
+      "from": "D2_3_P",
+      "to": "D2_3_C",
+      "distance": 4.394500000000001,
+      "type": "lateral"
+    },
+    {
+      "id": "D2_3_C__D2_3_S",
+      "from": "D2_3_C",
+      "to": "D2_3_S",
+      "distance": 4.394500000000001,
+      "type": "lateral"
+    },
+    {
+      "id": "D2_4_C__D2_4_P",
+      "from": "D2_4_P",
+      "to": "D2_4_C",
+      "distance": 3,
+      "type": "lateral"
+    },
+    {
+      "id": "D2_4_C__D2_4_S",
+      "from": "D2_4_C",
+      "to": "D2_4_S",
+      "distance": 3,
+      "type": "lateral"
+    },
+    {
+      "id": "D2_0_P__D2_1_P",
+      "from": "D2_0_P",
+      "to": "D2_1_P",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D2_0_C__D2_1_C",
+      "from": "D2_0_C",
+      "to": "D2_1_C",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D2_0_S__D2_1_S",
+      "from": "D2_0_S",
+      "to": "D2_1_S",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D2_1_P__D2_2_P",
+      "from": "D2_1_P",
+      "to": "D2_2_P",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D2_1_C__D2_2_C",
+      "from": "D2_1_C",
+      "to": "D2_2_C",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D2_1_S__D2_2_S",
+      "from": "D2_1_S",
+      "to": "D2_2_S",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D2_2_P__D2_3_P",
+      "from": "D2_2_P",
+      "to": "D2_3_P",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D2_2_C__D2_3_C",
+      "from": "D2_2_C",
+      "to": "D2_3_C",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D2_2_S__D2_3_S",
+      "from": "D2_2_S",
+      "to": "D2_3_S",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D2_3_P__D2_4_P",
+      "from": "D2_3_P",
+      "to": "D2_4_P",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D2_3_C__D2_4_C",
+      "from": "D2_3_C",
+      "to": "D2_4_C",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D2_3_S__D2_4_S",
+      "from": "D2_3_S",
+      "to": "D2_4_S",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D2_0_P__D2_R0",
+      "from": "D2_R0",
+      "to": "D2_0_P",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D2_1_C__D2_R1",
+      "from": "D2_R1",
+      "to": "D2_1_C",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D2_2_S__D2_R2",
+      "from": "D2_R2",
+      "to": "D2_2_S",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D2_3_P__D2_R3",
+      "from": "D2_R3",
+      "to": "D2_3_P",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D2_4_C__D2_R4",
+      "from": "D2_R4",
+      "to": "D2_4_C",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D3_0_C__D3_0_P",
+      "from": "D3_0_P",
+      "to": "D3_0_C",
+      "distance": 3,
+      "type": "lateral"
+    },
+    {
+      "id": "D3_0_C__D3_0_S",
+      "from": "D3_0_C",
+      "to": "D3_0_S",
+      "distance": 3,
+      "type": "lateral"
+    },
+    {
+      "id": "D3_1_C__D3_1_P",
+      "from": "D3_1_P",
+      "to": "D3_1_C",
+      "distance": 4.752000000000001,
+      "type": "lateral"
+    },
+    {
+      "id": "D3_1_C__D3_1_S",
+      "from": "D3_1_C",
+      "to": "D3_1_S",
+      "distance": 4.752000000000001,
+      "type": "lateral"
+    },
+    {
+      "id": "D3_2_C__D3_2_P",
+      "from": "D3_2_P",
+      "to": "D3_2_C",
+      "distance": 5.940000000000001,
+      "type": "lateral"
+    },
+    {
+      "id": "D3_2_C__D3_2_S",
+      "from": "D3_2_C",
+      "to": "D3_2_S",
+      "distance": 5.940000000000001,
+      "type": "lateral"
+    },
+    {
+      "id": "D3_3_C__D3_3_P",
+      "from": "D3_3_P",
+      "to": "D3_3_C",
+      "distance": 5.049,
+      "type": "lateral"
+    },
+    {
+      "id": "D3_3_C__D3_3_S",
+      "from": "D3_3_C",
+      "to": "D3_3_S",
+      "distance": 5.049,
+      "type": "lateral"
+    },
+    {
+      "id": "D3_4_C__D3_4_P",
+      "from": "D3_4_P",
+      "to": "D3_4_C",
+      "distance": 3,
+      "type": "lateral"
+    },
+    {
+      "id": "D3_4_C__D3_4_S",
+      "from": "D3_4_C",
+      "to": "D3_4_S",
+      "distance": 3,
+      "type": "lateral"
+    },
+    {
+      "id": "D3_0_P__D3_1_P",
+      "from": "D3_0_P",
+      "to": "D3_1_P",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D3_0_C__D3_1_C",
+      "from": "D3_0_C",
+      "to": "D3_1_C",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D3_0_S__D3_1_S",
+      "from": "D3_0_S",
+      "to": "D3_1_S",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D3_1_P__D3_2_P",
+      "from": "D3_1_P",
+      "to": "D3_2_P",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D3_1_C__D3_2_C",
+      "from": "D3_1_C",
+      "to": "D3_2_C",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D3_1_S__D3_2_S",
+      "from": "D3_1_S",
+      "to": "D3_2_S",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D3_2_P__D3_3_P",
+      "from": "D3_2_P",
+      "to": "D3_3_P",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D3_2_C__D3_3_C",
+      "from": "D3_2_C",
+      "to": "D3_3_C",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D3_2_S__D3_3_S",
+      "from": "D3_2_S",
+      "to": "D3_3_S",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D3_3_P__D3_4_P",
+      "from": "D3_3_P",
+      "to": "D3_4_P",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D3_3_C__D3_4_C",
+      "from": "D3_3_C",
+      "to": "D3_4_C",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D3_3_S__D3_4_S",
+      "from": "D3_3_S",
+      "to": "D3_4_S",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D3_0_S__D3_R0",
+      "from": "D3_R0",
+      "to": "D3_0_S",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D3_1_P__D3_R1",
+      "from": "D3_R1",
+      "to": "D3_1_P",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D3_2_C__D3_R2",
+      "from": "D3_R2",
+      "to": "D3_2_C",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D3_3_S__D3_R3",
+      "from": "D3_R3",
+      "to": "D3_3_S",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D3_4_P__D3_R4",
+      "from": "D3_R4",
+      "to": "D3_4_P",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D4_0_C__D4_0_P",
+      "from": "D4_0_P",
+      "to": "D4_0_C",
+      "distance": 3,
+      "type": "lateral"
+    },
+    {
+      "id": "D4_0_C__D4_0_S",
+      "from": "D4_0_C",
+      "to": "D4_0_S",
+      "distance": 3,
+      "type": "lateral"
+    },
+    {
+      "id": "D4_1_C__D4_1_P",
+      "from": "D4_1_P",
+      "to": "D4_1_C",
+      "distance": 4.488,
+      "type": "lateral"
+    },
+    {
+      "id": "D4_1_C__D4_1_S",
+      "from": "D4_1_C",
+      "to": "D4_1_S",
+      "distance": 4.488,
+      "type": "lateral"
+    },
+    {
+      "id": "D4_2_C__D4_2_P",
+      "from": "D4_2_P",
+      "to": "D4_2_C",
+      "distance": 5.61,
+      "type": "lateral"
+    },
+    {
+      "id": "D4_2_C__D4_2_S",
+      "from": "D4_2_C",
+      "to": "D4_2_S",
+      "distance": 5.61,
+      "type": "lateral"
+    },
+    {
+      "id": "D4_3_C__D4_3_P",
+      "from": "D4_3_P",
+      "to": "D4_3_C",
+      "distance": 4.7685,
+      "type": "lateral"
+    },
+    {
+      "id": "D4_3_C__D4_3_S",
+      "from": "D4_3_C",
+      "to": "D4_3_S",
+      "distance": 4.7685,
+      "type": "lateral"
+    },
+    {
+      "id": "D4_4_C__D4_4_P",
+      "from": "D4_4_P",
+      "to": "D4_4_C",
+      "distance": 3,
+      "type": "lateral"
+    },
+    {
+      "id": "D4_4_C__D4_4_S",
+      "from": "D4_4_C",
+      "to": "D4_4_S",
+      "distance": 3,
+      "type": "lateral"
+    },
+    {
+      "id": "D4_0_P__D4_1_P",
+      "from": "D4_0_P",
+      "to": "D4_1_P",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D4_0_C__D4_1_C",
+      "from": "D4_0_C",
+      "to": "D4_1_C",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D4_0_S__D4_1_S",
+      "from": "D4_0_S",
+      "to": "D4_1_S",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D4_1_P__D4_2_P",
+      "from": "D4_1_P",
+      "to": "D4_2_P",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D4_1_C__D4_2_C",
+      "from": "D4_1_C",
+      "to": "D4_2_C",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D4_1_S__D4_2_S",
+      "from": "D4_1_S",
+      "to": "D4_2_S",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D4_2_P__D4_3_P",
+      "from": "D4_2_P",
+      "to": "D4_3_P",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D4_2_C__D4_3_C",
+      "from": "D4_2_C",
+      "to": "D4_3_C",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D4_2_S__D4_3_S",
+      "from": "D4_2_S",
+      "to": "D4_3_S",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D4_3_P__D4_4_P",
+      "from": "D4_3_P",
+      "to": "D4_4_P",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D4_3_C__D4_4_C",
+      "from": "D4_3_C",
+      "to": "D4_4_C",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D4_3_S__D4_4_S",
+      "from": "D4_3_S",
+      "to": "D4_4_S",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D4_0_C__D4_R0",
+      "from": "D4_R0",
+      "to": "D4_0_C",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D4_1_P__D4_R1",
+      "from": "D4_R1",
+      "to": "D4_1_P",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D4_2_S__D4_R2",
+      "from": "D4_R2",
+      "to": "D4_2_S",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D4_3_P__D4_R3",
+      "from": "D4_R3",
+      "to": "D4_3_P",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D4_4_C__D4_R4",
+      "from": "D4_R4",
+      "to": "D4_4_C",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D5_0_C__D5_0_P",
+      "from": "D5_0_P",
+      "to": "D5_0_C",
+      "distance": 3,
+      "type": "lateral"
+    },
+    {
+      "id": "D5_0_C__D5_0_S",
+      "from": "D5_0_C",
+      "to": "D5_0_S",
+      "distance": 3,
+      "type": "lateral"
+    },
+    {
+      "id": "D5_1_C__D5_1_P",
+      "from": "D5_1_P",
+      "to": "D5_1_C",
+      "distance": 3,
+      "type": "lateral"
+    },
+    {
+      "id": "D5_1_C__D5_1_S",
+      "from": "D5_1_C",
+      "to": "D5_1_S",
+      "distance": 3,
+      "type": "lateral"
+    },
+    {
+      "id": "D5_2_C__D5_2_P",
+      "from": "D5_2_P",
+      "to": "D5_2_C",
+      "distance": 3.63,
+      "type": "lateral"
+    },
+    {
+      "id": "D5_2_C__D5_2_S",
+      "from": "D5_2_C",
+      "to": "D5_2_S",
+      "distance": 3.63,
+      "type": "lateral"
+    },
+    {
+      "id": "D5_3_C__D5_3_P",
+      "from": "D5_3_P",
+      "to": "D5_3_C",
+      "distance": 3.0855,
+      "type": "lateral"
+    },
+    {
+      "id": "D5_3_C__D5_3_S",
+      "from": "D5_3_C",
+      "to": "D5_3_S",
+      "distance": 3.0855,
+      "type": "lateral"
+    },
+    {
+      "id": "D5_4_C__D5_4_P",
+      "from": "D5_4_P",
+      "to": "D5_4_C",
+      "distance": 3,
+      "type": "lateral"
+    },
+    {
+      "id": "D5_4_C__D5_4_S",
+      "from": "D5_4_C",
+      "to": "D5_4_S",
+      "distance": 3,
+      "type": "lateral"
+    },
+    {
+      "id": "D5_0_P__D5_1_P",
+      "from": "D5_0_P",
+      "to": "D5_1_P",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D5_0_C__D5_1_C",
+      "from": "D5_0_C",
+      "to": "D5_1_C",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D5_0_S__D5_1_S",
+      "from": "D5_0_S",
+      "to": "D5_1_S",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D5_1_P__D5_2_P",
+      "from": "D5_1_P",
+      "to": "D5_2_P",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D5_1_C__D5_2_C",
+      "from": "D5_1_C",
+      "to": "D5_2_C",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D5_1_S__D5_2_S",
+      "from": "D5_1_S",
+      "to": "D5_2_S",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D5_2_P__D5_3_P",
+      "from": "D5_2_P",
+      "to": "D5_3_P",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D5_2_C__D5_3_C",
+      "from": "D5_2_C",
+      "to": "D5_3_C",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D5_2_S__D5_3_S",
+      "from": "D5_2_S",
+      "to": "D5_3_S",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D5_3_P__D5_4_P",
+      "from": "D5_3_P",
+      "to": "D5_4_P",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D5_3_C__D5_4_C",
+      "from": "D5_3_C",
+      "to": "D5_4_C",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D5_3_S__D5_4_S",
+      "from": "D5_3_S",
+      "to": "D5_4_S",
+      "distance": 30,
+      "type": "longitudinal"
+    },
+    {
+      "id": "D5_0_C__D5_R0",
+      "from": "D5_R0",
+      "to": "D5_0_C",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D5_1_S__D5_R1",
+      "from": "D5_R1",
+      "to": "D5_1_S",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D5_2_P__D5_R2",
+      "from": "D5_R2",
+      "to": "D5_2_P",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D5_3_S__D5_R3",
+      "from": "D5_R3",
+      "to": "D5_3_S",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D5_4_P__D5_R4",
+      "from": "D5_R4",
+      "to": "D5_4_P",
+      "distance": 6,
+      "type": "room"
+    },
+    {
+      "id": "D1_1_C__D2_1_C",
+      "from": "D2_1_C",
+      "to": "D1_1_C",
+      "distance": 9,
+      "type": "stair"
+    },
+    {
+      "id": "D2_1_C__D3_1_C",
+      "from": "D3_1_C",
+      "to": "D2_1_C",
+      "distance": 9,
+      "type": "stair"
+    },
+    {
+      "id": "D3_1_C__D4_1_C",
+      "from": "D4_1_C",
+      "to": "D3_1_C",
+      "distance": 9,
+      "type": "stair"
+    },
+    {
+      "id": "D4_1_C__D5_1_C",
+      "from": "D5_1_C",
+      "to": "D4_1_C",
+      "distance": 9,
+      "type": "stair"
+    },
+    {
+      "id": "D1_3_C__D2_3_C",
+      "from": "D2_3_C",
+      "to": "D1_3_C",
+      "distance": 9,
+      "type": "stair"
+    },
+    {
+      "id": "D2_3_C__D3_3_C",
+      "from": "D3_3_C",
+      "to": "D2_3_C",
+      "distance": 9,
+      "type": "stair"
+    },
+    {
+      "id": "D3_3_C__D4_3_C",
+      "from": "D4_3_C",
+      "to": "D3_3_C",
+      "distance": 9,
+      "type": "stair"
+    },
+    {
+      "id": "D4_3_C__D5_3_C",
+      "from": "D5_3_C",
+      "to": "D4_3_C",
+      "distance": 9,
+      "type": "stair"
+    },
+    {
+      "id": "D1_2_P__D2_2_P",
+      "from": "D2_2_P",
+      "to": "D1_2_P",
+      "distance": 9,
+      "type": "stair"
+    },
+    {
+      "id": "D2_2_P__D3_2_P",
+      "from": "D3_2_P",
+      "to": "D2_2_P",
+      "distance": 9,
+      "type": "stair"
+    },
+    {
+      "id": "D3_2_P__D4_2_P",
+      "from": "D4_2_P",
+      "to": "D3_2_P",
+      "distance": 9,
+      "type": "stair"
+    },
+    {
+      "id": "D4_2_P__D5_2_P",
+      "from": "D5_2_P",
+      "to": "D4_2_P",
+      "distance": 9,
+      "type": "stair"
+    },
+    {
+      "id": "D1_0_C__EXIT_FWD",
+      "from": "D1_0_C",
+      "to": "EXIT_FWD",
+      "distance": 12,
+      "type": "exit"
+    },
+    {
+      "id": "D1_4_C__EXIT_AFT",
+      "from": "D1_4_C",
+      "to": "EXIT_AFT",
+      "distance": 12,
+      "type": "exit"
+    },
+    {
+      "id": "EXIT_FWD__SAFE_EXIT",
+      "from": "EXIT_FWD",
+      "to": "SAFE_EXIT",
+      "distance": 0,
+      "type": "sink"
+    },
+    {
+      "id": "EXIT_AFT__SAFE_EXIT",
+      "from": "EXIT_AFT",
+      "to": "SAFE_EXIT",
+      "distance": 0,
+      "type": "sink"
+    }
+  ],
+  "exits": [
+    "EXIT_FWD",
+    "EXIT_AFT"
+  ],
+  "stairs": [
+    {
+      "station": 1,
+      "side": "C",
+      "label": "A"
+    },
+    {
+      "station": 3,
+      "side": "C",
+      "label": "B"
+    },
+    {
+      "station": 2,
+      "side": "P",
+      "label": "C"
+    }
+  ]
+}
