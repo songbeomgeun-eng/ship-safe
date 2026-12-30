@@ -3,3 +3,13 @@ __pycache__/
 .venv/
 # 공개 저장소에 올리지 않는 문서
 proposal.pdf
+# 데이터셋, 학습 결과, 모델, 영상
+training/dfire/
+training/runs/
+*.pt
+*.onnx
+*.dxnn
+*_deepx_model/
+*.mp4
+*.avi
+*.mov
