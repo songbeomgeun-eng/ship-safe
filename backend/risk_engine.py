@@ -133,6 +133,20 @@ def propagate_fire_environment(graph: ShipGraph, fires: Dict[str, dict]) -> Dict
     return env
 
 
+def observed_environment(graph: ShipGraph, fires: Dict[str, dict], smoke: Dict[str, float]) -> Dict[str, dict]:
+    """카메라 관측 모드의 환경값. 연기는 관측·보간한 농도(0~1)를 그대로 쓴다.
+    카메라로는 온도를 알 수 없으므로 확정 화재 노드가 아닌 곳의 온도를 꾸며내지 않고 상온으로 둔다."""
+    dist = _dijkstra_from(graph, list(fires))
+    env: Dict[str, dict] = {}
+    for nid in graph.nodes:
+        if nid in fires:
+            env[nid] = {**fires[nid], "distance": 0.0, "raw_fire": fires[nid].get("raw_fire", True)}
+        else:
+            env[nid] = {"temperature": 22.0, "smoke": round(100 * smoke.get(nid, 0.0), 1),
+                        "intensity": 0.0, "distance": dist[nid], "raw_fire": False}
+    return env
+
+
 # 고온 자체만으로도 강제 위험 처리하는 임계값 (섹션 5: temperature >= 위험 기준이면 통과 불가).
 TEMPERATURE_CRITICAL = 260.0  # °C, 프로토타입용 근사 임계값
 
@@ -165,8 +179,10 @@ def evaluate_risk(node_id: str, env_entry: dict) -> RiskResult:
     )
 
 
-def build_risk_map(graph: ShipGraph, fires: Dict[str, dict]) -> Dict[str, RiskResult]:
-    env = propagate_fire_environment(graph, fires)
+def build_risk_map(graph: ShipGraph, fires: Dict[str, dict],
+                   smoke: Dict[str, float] | None = None) -> Dict[str, RiskResult]:
+    """smoke(노드별 농도 0~1)를 주면 거리 기반 근사 대신 그 값을 사용한다."""
+    env = propagate_fire_environment(graph, fires) if smoke is None else observed_environment(graph, fires, smoke)
     return {nid: evaluate_risk(nid, env[nid]) for nid in graph.nodes}
 
 

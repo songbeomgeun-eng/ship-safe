@@ -17,6 +17,7 @@ from typing import Dict, List, Optional, Set
 import heapq
 
 from ship_layout import ShipGraph
+from observation import estimate_smoke
 from smoke_forecast import SmokeForecast, forecast_smoke
 from risk_engine import (
     RiskResult, EdgeRiskResult, STATUS_COST, build_risk_map,
@@ -141,7 +142,8 @@ def find_route(graph: ShipGraph, start_id: str, risk_map: Dict[str, RiskResult],
 
 def evaluate_pipeline(graph: ShipGraph, fires: Dict[str, dict], start_id: str,
                        user_blocked_edges: Optional[Set[str]] = None,
-                       manual_doors: Optional[Dict[str, str]] = None):
+                       manual_doors: Optional[Dict[str, str]] = None,
+                       observed_smoke: Optional[Dict[str, float]] = None):
     """섹션 21의 전체 인과관계 파이프라인을 한 번에 실행하는 단일 진입점.
 
         fires (센서/시뮬레이션)
@@ -151,10 +153,19 @@ def evaluate_pipeline(graph: ShipGraph, fires: Dict[str, dict], start_id: str,
             -> forecast            (현재 농도에서 120초 후까지 연기 확산 예측)
             -> route/diagnosis     (A*, 도착 시각의 예측 농도 + 통행 불가 규칙 반영)
 
+    observed_smoke(카메라가 있는 노드의 농도 0~1)를 주면 나머지 노드는 인접 노드 평균으로
+    보간해 사용한다. 생략하면 기존처럼 화재로부터의 거리로 연기를 근사한다.
+
     frontend나 API 핸들러가 각 단계를 따로 재계산하지 않고 이 함수 하나만 호출하면
     되도록 하여 '하나의 authoritative state'를 보장한다 (섹션 20)."""
     user_blocked_edges = user_blocked_edges or set()
-    risk_map = build_risk_map(graph, fires)
+    smoke = None
+    if observed_smoke is not None:
+        # 확정 화재 노드의 연기도 알려진 값이므로 보간의 출발점으로 쓴다.
+        known = {nid: f["smoke"] / 100.0 for nid, f in fires.items()}
+        known.update(observed_smoke)
+        smoke, _ = estimate_smoke(graph, known)
+    risk_map = build_risk_map(graph, fires, smoke)
     door_states = compute_door_states(graph, risk_map, manual_doors)
     edge_risk_map = evaluate_edge_risk(graph, risk_map, door_states, user_blocked_edges)
     forecast = forecast_smoke(
