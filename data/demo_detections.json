@@ -1,6 +1,6 @@
 {
   "description": "모의 검출 시간표. 실제 영상이나 모델에서 얻은 값이 아니다.",
-  "duration": 60,
+  "duration": 90,
   "cameras": {
     "D3_1_C": {
       "events": [

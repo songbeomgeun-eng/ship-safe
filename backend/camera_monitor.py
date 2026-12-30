@@ -17,7 +17,7 @@ import numpy as np
 from detector import FIRE, SMOKE, Detection, Frame
 from fire_confirm import CONFIRMED, SUSPECT, WINDOW, FireConfirmer
 from observation import estimate_smoke
-from risk_engine import RiskResult
+from risk_engine import EdgeRiskResult, RiskResult
 from route_engine import NoRouteDiagnosis, RouteResult, evaluate_pipeline
 from ship_layout import ShipGraph
 
@@ -50,6 +50,8 @@ class Snapshot:
     route: Optional[RouteResult]
     diagnosis: Optional[NoRouteDiagnosis]
     fires: List[str]
+    edges: Dict[str, EdgeRiskResult]    # 통로별 통행 가능 여부와 방화문 상태
+    clear_seconds: Dict[str, float]     # 확정 화재 구역의 연속 미검출 시간(초)
     guidance: Optional[List[List[str]]] = None      # 이 시점에 새로 말할 음성 안내 (voice_guide의 구문 키)
 
 
@@ -102,9 +104,10 @@ class CameraMonitor:
                               "intensity": 1.0, "raw_fire": True}
             if c.observed:
                 observed[cam] = max(density, SUSPECT_MIN_SMOKE) if c.state == SUSPECT else density
-        risk, _, _, route, diagnosis = evaluate_pipeline(
+        risk, _, edges, route, diagnosis = evaluate_pipeline(
             self.graph, fires, self.position, self.blocked_edges, self.manual_doors, observed_smoke=observed)
         _, source = estimate_smoke(self.graph, observed)
         return Snapshot(states={cam: c.state for cam, c in self.confirmers.items()},
                         unobserved=[cam for cam, c in self.confirmers.items() if not c.observed],
-                        smoke_source=source, risk=risk, route=route, diagnosis=diagnosis, fires=list(fires))
+                        smoke_source=source, risk=risk, route=route, diagnosis=diagnosis, fires=list(fires), edges=edges,
+                        clear_seconds={cam: self.confirmers[cam].clear_seconds for cam in fires})

@@ -6,7 +6,7 @@
 <title>SHIP-SAFE · 5-Deck 디지털 트윈 대피 시뮬레이터</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><!-- 인터넷이 없어도 화면이 늦게 뜨지 않도록 나중에 불러온다 -->
 <style>
   :root{
     --bg-deep:#0A0F14; --panel:#101820; --panel-raised:#161F29;
@@ -88,7 +88,7 @@
   .deck-jump{display:flex;gap:8px;margin-top:8px;}
   .deck-jump button{font-size:10.5px;padding:5px 9px;}
 
-  .voice-box{font-size:12px;line-height:1.6;background:var(--panel-raised);border:1px solid var(--line-soft);padding:9px 11px;min-height:40px;margin-bottom:9px;}
+  .voice-box{font-size:12px;line-height:1.6;background:var(--panel-raised);border:1px solid var(--line-soft);padding:9px 11px;min-height:40px;margin-bottom:9px;white-space:pre-line;}
   .voice-controls{display:flex;align-items:center;justify-content:space-between;gap:10px;}
   .voice-controls label{font-size:11px;color:var(--text-muted);display:flex;align-items:center;gap:6px;}
 
@@ -139,6 +139,14 @@
   .node-room.status-CRITICAL,.node-exit.status-CRITICAL{fill:rgba(194,59,59,.3);stroke:var(--critical);}
   .node-room.status-FIRE,.node-exit.status-FIRE{fill:rgba(226,76,76,.45);stroke:var(--fire);animation:firePulse 1.2s ease-in-out infinite;}
   .node-room.in-route,.node-exit.in-route{stroke-width:2.6;}
+  .status-UNKNOWN{fill:rgba(91,102,116,.18);stroke:var(--blocked);}
+  .src-estimated{stroke-dasharray:3 2;}
+  .camera-label{font-size:12px;font-weight:600;fill:var(--text-primary);pointer-events:none;}
+  .live-bar{display:none;align-items:center;gap:10px;flex-wrap:wrap;margin:10px 0;padding:9px 12px;border:1px solid var(--accent);background:var(--panel);font-size:12px;}
+  .live-bar.available{display:flex;}
+  .live-bar.warning{border-color:var(--fire);background:rgba(226,76,76,.18);}
+  .live-badge{padding:2px 7px;border:1px solid var(--caution);color:var(--caution);font-size:11px;}
+  button:disabled{opacity:.4;cursor:not-allowed;}
   .node-label{font-size:7.5px;fill:var(--text-muted);pointer-events:none;}
   .stair-badge{font-size:7px;fill:var(--accent);pointer-events:none;}
   .axis-note{font-size:9px;fill:var(--text-muted);letter-spacing:1px;}
@@ -171,6 +179,14 @@
   <div class="page-tabs">
     <button class="page-tab active" data-page="2d">🗺 2D 대시보드</button>
     <button class="page-tab" data-page="3d">🚢 3D 함정 모형</button>
+  </div>
+
+  <div class="live-bar" id="liveBar">
+    <b>📷 카메라 시연</b>
+    <button id="liveStart">▶ 시작</button>
+    <button id="liveStop">⏹ 종료</button>
+    <span class="live-badge" id="liveBadge">모의 검출 (실제 모델 아님)</span>
+    <span id="liveStatus" role="status"></span>
   </div>
 
   <div class="mode-row">
@@ -425,9 +441,33 @@ const state = {
   elapsed: 0
 };
 
-const STATUS_LABEL = { LOW:'안전', MEDIUM:'주의', HIGH:'위험', CRITICAL:'심각', FIRE:'화재' };
-const STATUS_VAR   = { LOW:'--safe', MEDIUM:'--caution', HIGH:'--high-risk', CRITICAL:'--critical', FIRE:'--fire' };
+const STATUS_LABEL = { UNKNOWN:'미확인', LOW:'안전', MEDIUM:'주의', HIGH:'위험', CRITICAL:'심각', FIRE:'화재' };
+const STATUS_VAR   = { UNKNOWN:'--blocked', LOW:'--safe', MEDIUM:'--caution', HIGH:'--high-risk', CRITICAL:'--critical', FIRE:'--fire' };
 const SIDE_LABEL    = { P:'좌현', C:'중앙', S:'우현' };
+
+/* ===================================================================
+   2-1. 카메라 시연 모드 (서버 연결)
+   serve_demo.py로 열었을 때만 켜진다. 이때 브라우저는 아무것도 계산하지 않고
+   서버가 보낸 위험도·방화문·경로를 evaluatePipeline()을 통해 그대로 그린다.
+   파일을 직접 열면 기존처럼 브라우저 안에서만 동작한다.
+=================================================================== */
+const live = { active:false, connected:false, data:null, lastAt:0, spokenId:0, message:'' };
+const SOURCE_LABEL = { observed:'카메라 관측', estimated:'주변 값으로 추정', unknown:'관측 없음' };
+const CAMERA_LABEL = { NORMAL:'화재 없음', SUSPECT:'의심', CONFIRMED:'화재 확정' };
+
+function livePipeline(){
+  const snap = live.data.snapshot || { risk:{}, edges:{}, route:null, diagnosis:null };
+  const riskMap = {}, doorStates = {}, edgeRiskMap = {};
+  Object.keys(NODES).forEach(id => {
+    riskMap[id] = snap.risk[id] || { smoke:0, riskScore:0, source:'unknown', status:'UNKNOWN' };
+  });
+  Object.entries(snap.edges).forEach(([key, e]) => { doorStates[key] = e.doorState; edgeRiskMap[key] = e; });
+  const d = snap.diagnosis;
+  return { riskMap, doorStates, edgeRiskMap, route: snap.route, diagnosis: d && {
+    blockedZoneCount:d.blocked_zone_count, blockedZoneNames:d.blocked_zone_names,
+    reachableExitCount:d.reachable_exit_count, nearestSafeZone:d.nearest_safe_zone, nearestSafeDistance:d.nearest_safe_distance
+  } };
+}
 
 /* ===================================================================
    3. Fire / Smoke Propagation Engine
@@ -556,7 +596,7 @@ function statusCost(status){
 /* 좌/중/우 안전도 패널이 route engine과 동일한 riskScore를 그대로 사용하도록
    (섹션 8: UI 안전도와 실제 Route Engine 위험도가 다른 데이터일 수 없다). */
 function statusScore(status){
-  return { LOW:95, MEDIUM:70, HIGH:35, CRITICAL:5, FIRE:0 }[status];
+  return { UNKNOWN:null, LOW:95, MEDIUM:70, HIGH:35, CRITICAL:5, FIRE:0 }[status];
 }
 
 /* ===================================================================
@@ -620,6 +660,7 @@ function exitHeuristic(nodeId){
 /* 섹션 20/21: frontend 어디서든 이 함수 하나만 호출하면 AI 예측 -> Risk Engine ->
    Safety Rule(방화문) -> Edge Risk -> A* Route 전체가 동일한 데이터로 일관되게 계산된다. */
 function evaluatePipeline(startId){
+  if (live.active) return livePipeline();
   const riskMap = buildRiskMap();
   const doorStates = computeDoorStates(riskMap);
   const edgeRiskMap = evaluateEdgeRisk(riskMap, doorStates);
@@ -727,7 +768,7 @@ function deckEdges(deckId){
    가상(비실제) 이지스함 스타일 실루엣: 5-Deck 테이퍼 적층 + 함교탑 +
    마스트 + 굴뚝 + 전방 VLS 모사 격자 + 후방 헬기 갑판.
 =================================================================== */
-const STATUS_HEX = { LOW:'#35c46b', MEDIUM:'#e8b84b', HIGH:'#e8823c', CRITICAL:'#c23b3b', FIRE:'#e24c4c' };
+const STATUS_HEX = { UNKNOWN:'#5b6674', LOW:'#35c46b', MEDIUM:'#e8b84b', HIGH:'#e8823c', CRITICAL:'#c23b3b', FIRE:'#e24c4c' };
 const SCALE3D = 0.11;
 const CENTER_X3D = 170 * SCALE3D / 2;
 const DECK_GAP3D = 0.85;
@@ -1212,6 +1253,16 @@ function render(){
     if (n.id === state.currentPosition){
       g.appendChild(svgEl('circle', { cx:cx(n.x), cy:cy(n.y), r:11, fill:'none', stroke:'var(--accent)', 'stroke-width':1.5 }));
     }
+    if (live.active){
+      g.querySelectorAll('[class^="node-"]').forEach(el => { if (riskMap[n.id].source === 'estimated') el.classList.add('src-estimated'); });
+      if (live.data.cameras.includes(n.id)){
+        const snap = live.data.snapshot;
+        const cam = svgEl('text', { x:cx(n.x), y:cy(n.y)-14, 'text-anchor':'middle', class:'camera-label' });
+        cam.textContent = '📷 ' + (!snap ? '대기' : !snap.unobserved.includes(n.id) ? CAMERA_LABEL[snap.states[n.id]]
+          : snap.states[n.id] === 'CONFIRMED' ? '가려짐·화재 확정' : '가려짐');
+        g.appendChild(cam);
+      }
+    }
     if (n.stair && n.stair.length){
       const sb = svgEl('text', { x:cx(n.x), y:cy(n.y)+18, 'text-anchor':'middle', class:'stair-badge' });
       sb.textContent = '⬍' + n.stair.join('/');
@@ -1232,8 +1283,19 @@ function render(){
     const f = state.fires[id];
     const n = NODES[id];
     const li = document.createElement('li');
-    li.innerHTML = `<span><b>D${n.deck}</b> ${n.name} · ${f.temperature}°C / 연기 ${f.smoke}%</span>`;
     const btn = document.createElement('button');
+    if (live.active){
+      const need = live.data.clearRequired, sec = Math.min(need, live.data.snapshot.clearSeconds[id] || 0);
+      li.innerHTML = `<span><b>D${n.deck}</b> ${n.name} · 카메라 확정<br>연속 미검출 ${sec.toFixed(0)} / ${need}초</span>`;
+      btn.textContent = '담당자 해제';
+      btn.disabled = sec < need || !live.data.running;
+      btn.title = '30초 연속 미검출 후에만 해제할 수 있습니다';
+      btn.addEventListener('click', () => livePost('ack', { nodeId:id }));
+      li.appendChild(btn);
+      fireListEl.appendChild(li);
+      return;
+    }
+    li.innerHTML = `<span><b>D${n.deck}</b> ${n.name} · ${f.temperature}°C / 연기 ${f.smoke}%</span>`;
     btn.textContent = '진압';
     btn.addEventListener('click', () => { delete state.fires[id]; update(`D${n.deck} ${n.name} 화재 진압 완료`); });
     li.appendChild(btn);
@@ -1245,21 +1307,24 @@ function render(){
   deckNodes(deck.id).filter(n=>n.type==='corridor').forEach(n => sideNodes[n.side].push(n.id));
   const sideScore = {};
   ['P','C','S'].forEach(side => {
-    const scores = sideNodes[side].map(id => statusScore(nodeStatus(id, riskMap)));
-    sideScore[side] = scores.length ? Math.round(scores.reduce((a,b)=>a+b,0)/scores.length) : 0;
+    const scores = sideNodes[side].map(id => statusScore(nodeStatus(id, riskMap))).filter(v => v !== null);
+    sideScore[side] = scores.length ? Math.round(scores.reduce((a,b)=>a+b,0)/scores.length) : null;   // null: 모두 미확인
   });
   scoreAreaEl.innerHTML = '';
   ['P','C','S'].forEach(side => {
     const row = document.createElement('div'); row.className = 'score-row';
     const color = sideScore[side] >= 80 ? 'var(--safe)' : sideScore[side] >= 55 ? 'var(--caution)' : sideScore[side] >= 30 ? 'var(--high-risk)' : 'var(--fire)';
     row.innerHTML = `<span class="label">${SIDE_LABEL[side]}</span>
-      <span class="score-bar"><span class="score-bar__fill" style="width:${sideScore[side]}%;background:${color}"></span></span>
-      <span class="num">${sideScore[side]}</span>`;
+      <span class="score-bar"><span class="score-bar__fill" style="width:${sideScore[side] ?? 0}%;background:${color}"></span></span>
+      <span class="num">${sideScore[side] ?? '?'}</span>`;
     scoreAreaEl.appendChild(row);
   });
   const bestSide = ['P','C','S'].reduce((a,b) => sideScore[a] >= sideScore[b] ? a : b);
   const worstSide = ['P','C','S'].reduce((a,b) => sideScore[a] <= sideScore[b] ? a : b);
-  if (Math.max(sideScore.P, sideScore.C, sideScore.S) < 20){
+  if (live.active){
+    const unknown = deckNodes(deck.id).filter(n => riskMap[n.id].source === 'unknown').length;
+    aiExplainEl.textContent = `카메라 관측과 주변 추정으로 계산한 값입니다. 현재 Deck ${deck.id}에서 ${unknown}개 구역은 관측이 닿지 않아 미확인이며, 안전하다는 뜻이 아닙니다.`;
+  } else if (Math.max(sideScore.P, sideScore.C, sideScore.S) < 20){
     aiExplainEl.textContent = `현재 Deck ${deck.id}의 모든 통로 안전도가 매우 낮습니다(최고 ${Math.max(sideScore.P,sideScore.C,sideScore.S)}점). 계단을 통한 다른 Deck으로의 우회가 필요합니다.`;
   } else {
     aiExplainEl.textContent = `${SIDE_LABEL[bestSide]} 통로의 안전도(${sideScore[bestSide]})가 ${SIDE_LABEL[worstSide]} 통로(${sideScore[worstSide]})보다 높아 ${SIDE_LABEL[bestSide]} 경로를 우선 권장합니다.`;
@@ -1287,7 +1352,9 @@ function render(){
       const txt = n.type === 'exit' ? n.name : `D${n.deck} ${n.name}`;
       return i === routeResult.path.length-1 ? `<span class="seg"><b>${txt}</b></span>` : txt;
     }).join(' → ');
-    routeCostEl.textContent = `경로 위험도 점수: ${routeResult.cost} (낮을수록 안전)`;
+    routeCostEl.textContent = live.active
+      ? `예상 이동 시간 ${Math.round(routeResult.travel_time)}초 · 위험 반영 비용 ${routeResult.cost} (낮을수록 안전)`
+      : `경로 위험도 점수: ${routeResult.cost} (낮을수록 안전)`;
 
     const decksInPath = [...new Set(routeResult.path.map(id => NODES[id].deck))];
     state.routeDeckList = decksInPath;
@@ -1313,7 +1380,13 @@ function render(){
     // 음성 안내는 좌/우 평균 안전도(bestSide)가 아니라 실제 계산된 Route의 다음 hop을 그대로 사용한다.
     voiceMessage = buildRouteVoice(routeResult, riskMap, changed);
   }
-  voiceBoxEl.textContent = voiceMessage;
+  if (live.active){
+    const g = live.data.guidance;
+    voiceMessage = g ? g.ko : '';
+    voiceBoxEl.textContent = g ? g.ko + '\n' + g.en : '확정된 화재가 없어 안내를 하지 않습니다.';
+  } else {
+    voiceBoxEl.textContent = voiceMessage;
+  }
 
   /* ---- 좌표 정보 / 실시간 위험 모니터 (섹션 18: LIVE RISK MONITOR) ---- */
   {
@@ -1329,10 +1402,14 @@ function render(){
       <div class="coord-row"><span>X (선수→함미)</span><b>${n.x.toFixed(1)}</b></div>
       <div class="coord-row"><span>Y (좌현←→우현)</span><b>${n.y.toFixed(1)}</b></div>
       <div class="coord-row"><span>기준선 대비</span><b>${n.y < 0 ? '좌현' : n.y > 0 ? '우현' : '중앙선'}</b></div>
+      ${live.active ? `
+      <div class="coord-row"><span>값의 출처</span><b>${SOURCE_LABEL[r.source]}</b></div>
+      <div class="coord-row"><span>온도</span><b>측정 안 함</b></div>
+      <div class="coord-row"><span>연기</span><b>${r.source === 'unknown' ? '미확인' : r.smoke.toFixed(0) + '%'}</b></div>` : `
       <div class="coord-row"><span>온도(추정)</span><b>${r.temperature}°C</b></div>
       <div class="coord-row"><span>연기(추정)</span><b>${r.smoke}%</b></div>
       <div class="coord-row"><span>AI 화재확률</span><b>${Math.round(r.fireProbability*100)}%</b></div>
-      <div class="coord-row"><span>위험도 점수(0~100)</span><b>${r.riskScore.toFixed(0)}</b></div>
+      <div class="coord-row"><span>위험도 점수(0~100)</span><b>${r.riskScore.toFixed(0)}</b></div>`}
       <div class="coord-row"><span>규칙기반 최종상태</span><b style="color:var(${STATUS_VAR[r.status]})">${STATUS_LABEL[r.status]}</b></div>`;
   }
 
@@ -1374,20 +1451,27 @@ function pushLog(text){
 }
 
 let lastMessage = '';
-function speak(text){
+function speak(text, english){
   if (!('speechSynthesis' in window) || !text) return;
   window.speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'ko-KR'; u.rate = 1.0;
-  window.speechSynthesis.speak(u);
+  [[text, 'ko-KR'], [english, 'en-US']].forEach(([t, lang]) => {
+    if (!t) return;
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = lang; u.rate = 1.0;
+    // 인터넷이 필요 없는 내장 음성을 우선 사용한다
+    const v = window.speechSynthesis.getVoices().find(v => v.localService && v.lang.replace('_','-') === lang);
+    if (v) u.voice = v;
+    window.speechSynthesis.speak(u);
+  });
 }
-document.getElementById('speakBtn').addEventListener('click', () => speak(lastMessage));
+function speakLive(){ const g = live.data.guidance; if (g) speak(g.ko, g.en); }
+document.getElementById('speakBtn').addEventListener('click', () => live.active ? speakLive() : speak(lastMessage));
 
 function update(logText){
   const msg = render();
   lastMessage = msg;
   if (logText) pushLog(logText);
-  if (document.getElementById('autoSpeak').checked) speak(msg);
+  if (!live.active && document.getElementById('autoSpeak').checked) speak(msg);
   renderDeckTabs();
   refresh3DFromCurrentState();
 }
@@ -1397,6 +1481,11 @@ function onNodeClick(nodeId){
   if (state.mode === 'inspect'){
     state.selectedCoord = nodeId;
     update();
+    return;
+  }
+  if (live.active){
+    if (state.mode === 'fire') setLiveMessage('시연 모드에서는 화재를 직접 넣을 수 없습니다. 카메라 검출로만 판정합니다.');
+    else if (n.type !== 'exit') livePost('position', { nodeId });
     return;
   }
   if (state.mode === 'fire'){
@@ -1583,6 +1672,105 @@ document.getElementById('simStop').addEventListener('click', () => {
 });
 
 /* ===================================================================
+   9-1. 카메라 시연 모드: 서버 통신
+=================================================================== */
+const liveBarEl = document.getElementById('liveBar');
+const liveStatusEl = document.getElementById('liveStatus');
+
+function setLiveMessage(text){ live.message = text; renderLiveBar(); }
+
+async function livePost(action, body){
+  live.message = '';
+  try {
+    const res = await fetch('/api/live/' + action, {
+      method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(body || {})
+    });
+    if (!res.ok){ const e = await res.json().catch(() => ({})); setLiveMessage('요청 실패: ' + (e.detail || res.status)); }
+  } catch (e){ setLiveMessage('요청 실패: 서버에 연결할 수 없습니다.'); }
+}
+
+function liveStale(){ return live.active && live.data.running && Date.now() - live.lastAt > 5000; }
+
+function renderLiveBar(){
+  const d = live.data;
+  if (!d) return;
+  const lost = !live.connected || liveStale();
+  liveBarEl.classList.toggle('warning', live.active && (lost || !!d.error));
+  document.getElementById('liveBadge').style.display = d.simulated ? '' : 'none';
+  document.getElementById('liveStart').textContent = live.active ? '↻ 처음부터' : '▶ 시작';
+  document.getElementById('liveStart').disabled = !live.connected;
+  document.getElementById('liveStop').disabled = !live.connected || !live.active;
+  let text = '대기 중';
+  if (live.active && lost) text = '⚠ 서버 연결 끊김 — 화면의 경로는 최신이 아닙니다. 다시 연결하는 중...';
+  else if (!live.connected) text = '서버에 연결하는 중...';
+  else if (d.error) text = '⚠ 오류로 멈춤 — 화면의 경로는 최신이 아닙니다: ' + d.error;
+  else if (d.running) text = `실행 중 · 영상 시각 ${d.t.toFixed(0)}초`;
+  else if (d.finished) text = `영상 끝 (${d.t.toFixed(0)}초) — 마지막 상태를 표시합니다`;
+  liveStatusEl.textContent = text + (live.message ? ' · ' + live.message : '');
+}
+
+function setLiveActive(on){
+  if (live.active === on) return;
+  live.active = on;
+  live.spokenId = 0;
+  if (sim.timer) clearInterval(sim.timer);
+  sim.running = false; sim.elapsed = 0; sim.firedIdx = 0;
+  document.getElementById('simClock').textContent = '00:00';
+  state.fires = {}; state.blockedEdges = new Set(); state.manualDoors = {};
+  state.prevPath = null; state.selectedCoord = null;
+  if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+  // 서버 결과와 섞이지 않도록 브라우저 시뮬레이션 버튼을 잠근다
+  document.querySelectorAll('[data-demo], #simStart, #simPause, #simStop, #clearFiresBtn, #resetAllBtn').forEach(b => { b.disabled = on; });
+  if (on) state.activeDeck = NODES[live.data.position].deck;
+  else update('카메라 시연 종료');
+}
+
+function renderLiveLog(){
+  logListEl.innerHTML = '';
+  live.data.log.forEach(e => {
+    const li = document.createElement('li'), time = document.createElement('span');
+    time.textContent = `[${e.t.toFixed(1)}초]`;
+    li.append(time, e.text);
+    logListEl.appendChild(li);
+  });
+}
+
+function onLivePayload(d){
+  if (!d.available) return;
+  liveBarEl.classList.add('available');
+  live.data = d; live.lastAt = Date.now();
+  const on = d.running || d.finished || !!d.error;
+  if (live.active && !on && !live.stopping) live.message = '서버가 다시 시작되어 이전 화재 상태가 사라졌습니다. 시연을 다시 시작하세요.';
+  live.stopping = false;
+  setLiveActive(on);
+  if (live.active){
+    state.currentPosition = d.position;
+    state.fires = {};
+    (d.snapshot ? d.snapshot.fires : []).forEach(id => { state.fires[id] = { smoke:d.snapshot.risk[id].smoke, rawFire:true }; });
+    update();
+    renderLiveLog();
+    if (d.guidanceId < live.spokenId) live.spokenId = 0;        // 처음부터 다시 시작한 경우
+    if (d.guidanceId > live.spokenId){
+      live.spokenId = d.guidanceId;
+      // 서버가 스피커로 말하고 있으면 브라우저는 겹쳐 말하지 않는다
+      if (!d.serverVoice && document.getElementById('autoSpeak').checked) speakLive();
+    }
+  }
+  renderLiveBar();
+}
+
+function connectLive(){
+  const ws = new WebSocket((location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws/live');
+  let refused = false;
+  ws.onopen = () => { live.connected = true; };
+  ws.onmessage = ev => { const d = JSON.parse(ev.data); refused = !d.available; onLivePayload(d); };
+  ws.onclose = () => { live.connected = false; renderLiveBar(); if (!refused) setTimeout(connectLive, 2000); };
+}
+document.getElementById('liveStart').addEventListener('click', () => livePost('start'));
+document.getElementById('liveStop').addEventListener('click', () => { live.stopping = true; livePost('stop'); });
+setInterval(() => { if (live.active) renderLiveBar(); }, 1000);
+
+/* ===================================================================
    10. 시계 & 초기 실행
 =================================================================== */
 function tickClock(){ document.getElementById('clock').textContent = new Date().toLocaleTimeString('ko-KR', { hour12:false }); }
@@ -1591,6 +1779,7 @@ tickClock(); setInterval(tickClock, 1000);
 renderLegend();
 renderDeckTabs();
 update('시스템 시작 — 5개 Deck 그래프 생성 완료, 모든 구역 안전');
+if (location.protocol.startsWith('http')) connectLive();
 
 })();
 </script>

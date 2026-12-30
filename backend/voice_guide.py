@@ -182,6 +182,16 @@ class VoicePlayer:
             self._process = subprocess.Popen(["aplay", "-q", path])     # 라즈베리파이
         self._ends_at = time.monotonic() + duration
 
+    def stop(self) -> None:
+        """나오고 있는 안내를 바로 멈춘다."""
+        if os.name == "nt":
+            import winsound
+            winsound.PlaySound(None, 0)
+        elif self._process and self._process.poll() is None:
+            self._process.terminate()
+            self._process.wait()
+        self._ends_at = 0.0
+
     def wait(self) -> None:
         """나오고 있는 안내가 끝날 때까지 기다린다."""
         time.sleep(max(0.0, self._ends_at - time.monotonic()))

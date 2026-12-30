@@ -12,10 +12,12 @@ video_demo.py — 녹화 영상 입력 시연 모드
 """
 
 from __future__ import annotations
-from typing import Dict, Iterator, List, Optional, Tuple
+from dataclasses import dataclass
+from typing import Callable, Dict, Iterator, List, Optional, Tuple
 import argparse
 import heapq
 import json
+import queue
 import time
 
 from camera_monitor import CameraMonitor, Snapshot
@@ -30,9 +32,14 @@ STATE_KO = {"NORMAL": "정상", "SUSPECT": "화재 의심", "CONFIRMED": "화재
 
 
 def run(monitor: CameraMonitor, sources: Dict[str, Iterator[Frame]], detector: Detector,
-        acks: List[Tuple[str, float]] = (), realtime: bool = False) -> Iterator[Tuple[float, List[str], Snapshot]]:
+        acks: List[Tuple[str, float]] = (), realtime: bool = False,
+        commands: Optional[queue.SimpleQueue] = None,
+        every_evaluation: bool = False) -> Iterator[Tuple[float, List[str], Snapshot]]:
     """모든 카메라의 프레임을 시간순으로 처리하고, 판정·경로·안내가 바뀔 때마다
-    (시각, 바뀐 내용, 전체 상태)를 내보낸다. 처음 상태는 항상 한 번 내보낸다."""
+    (시각, 바뀐 내용, 전체 상태)를 내보낸다. 처음 상태는 항상 한 번 내보낸다.
+
+    commands: 실행 중에 받는 조작. ("ack", 카메라 구역) 또는 ("position", 새 위치)
+    every_evaluation: 바뀐 내용이 없어도 다시 계산할 때마다 내보낸다 (화면 갱신용)"""
     acks = sorted(acks, key=lambda a: a[1])
     names = monitor.graph.nodes
     announcer = Announcer(monitor.graph)
@@ -46,8 +53,17 @@ def run(monitor: CameraMonitor, sources: Dict[str, Iterator[Frame]], detector: D
         if realtime:
             time.sleep(max(0.0, started + frame.t - time.monotonic()))
         notes = []
+        pressed = []
         while acks and acks[0][1] <= frame.t:
-            cam, t = acks.pop(0)
+            pressed.append(acks.pop(0))
+        while commands is not None and not commands.empty():
+            kind, value = commands.get()
+            if kind == "ack":
+                pressed.append((value, frame.t))
+            else:
+                monitor.position = value
+                notes.append(f"현재 위치: {value}({names[value].name})")
+        for cam, t in pressed:
             ok = monitor.acknowledge(cam, t)
             notes.append(f"담당자 확인: {cam} " + ("화재 해제" if ok else "해제 거부 (30초 연속 미검출 조건 미충족)"))
 
@@ -81,7 +97,7 @@ def run(monitor: CameraMonitor, sources: Dict[str, Iterator[Frame]], detector: D
             notes.append("경로: " + (" → ".join(path) if path else "없음"))
         now.guidance = announcer.update(frame.t, now.fires, "SUSPECT" in now.states.values(), now.route)
         prev = now
-        if notes or now.guidance:
+        if notes or now.guidance or every_evaluation:
             yield frame.t, notes, now
 
 
@@ -106,21 +122,28 @@ def _pair(text: str, sep: str) -> Tuple[str, str]:
     return left, right
 
 
-def main(argv: Optional[List[str]] = None) -> None:
-    p = argparse.ArgumentParser(description="SHIP-SAFE 녹화 영상 시연 모드")
+@dataclass
+class DemoSetup:
+    """명령줄 옵션을 해석한 결과. 터미널 시연과 웹 시연이 함께 쓴다."""
+    cameras: List[str]
+    make_sources: Callable[[], Dict[str, Iterator[Frame]]]      # 호출할 때마다 처음부터 다시 읽는다
+    detector: Detector
+    position: str
+    acks: List[Tuple[str, float]]
+    simulated: bool                                             # 검출 결과가 모의 시간표인가
+
+
+def add_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--camera", action="append", default=[], type=lambda s: _pair(s, "="),
                    metavar="구역=영상파일", help="여러 번 쓸 수 있다")
     p.add_argument("--detector", choices=["scripted", "onnx", "deepx"], default="scripted")
     p.add_argument("--model", help="onnx 파일 또는 *_deepx_model 폴더")
     p.add_argument("--script", help="모의 검출 시간표(JSON)")
     p.add_argument("--position", default="D3_2_C", help="대피자의 현재 구역")
-    p.add_argument("--ack", action="append", default=[], type=lambda s: _pair(s, "@"),
-                   metavar="구역@초", help="담당자가 화재 해제를 누르는 시각")
-    p.add_argument("--realtime", action="store_true", help="영상 속도에 맞춰 실행")
-    p.add_argument("--voice", action="store_true", help="음성 안내 재생 (--realtime 포함, tools/make_voice.py 먼저 실행)")
-    a = p.parse_args(argv)
-    player = VoicePlayer() if a.voice else None
+    p.add_argument("--voice", action="store_true", help="음성 안내 재생 (영상 속도로 실행, tools/make_voice.py 먼저 실행)")
 
+
+def prepare(p: argparse.ArgumentParser, a: argparse.Namespace) -> DemoSetup:
     script = None
     if a.detector == "scripted":
         if not a.script:
@@ -134,15 +157,31 @@ def main(argv: Optional[List[str]] = None) -> None:
             p.error("--model과 --camera가 필요합니다")
         detector = OnnxDetector(a.model) if a.detector == "onnx" else DeepxDetector(a.model)
 
-    if a.camera:
-        sources = {cam: video_frames(cam, path) for cam, path in a.camera}
-    else:
-        sources = {cam: simulated_frames(cam, script["duration"], v.get("blocked", []))
-                   for cam, v in script["cameras"].items()}
-    acks = [(c, float(t)) for c, t in a.ack] or [(x["camera"], x["at"]) for x in (script or {}).get("acks", [])]
+    def make_sources() -> Dict[str, Iterator[Frame]]:
+        if a.camera:
+            return {cam: video_frames(cam, path) for cam, path in a.camera}
+        return {cam: simulated_frames(cam, script["duration"], v.get("blocked", []))
+                for cam, v in script["cameras"].items()}
 
-    monitor = CameraMonitor(ShipGraph(), list(sources), a.position)
-    for t, notes, snap in run(monitor, sources, detector, acks, a.realtime or a.voice):
+    cameras = list(dict(a.camera) or script["cameras"])
+    CameraMonitor(ShipGraph(), cameras, a.position)     # 구역 이름이 틀렸으면 시작하기 전에 알린다
+    return DemoSetup(cameras, make_sources, detector, a.position,
+                     [(x["camera"], x["at"]) for x in (script or {}).get("acks", [])], script is not None)
+
+
+def main(argv: Optional[List[str]] = None) -> None:
+    p = argparse.ArgumentParser(description="SHIP-SAFE 녹화 영상 시연 모드")
+    add_arguments(p)
+    p.add_argument("--ack", action="append", default=[], type=lambda s: _pair(s, "@"),
+                   metavar="구역@초", help="담당자가 화재 해제를 누르는 시각")
+    p.add_argument("--realtime", action="store_true", help="영상 속도에 맞춰 실행")
+    a = p.parse_args(argv)
+    setup = prepare(p, a)
+    player = VoicePlayer() if a.voice else None
+    acks = [(c, float(t)) for c, t in a.ack] or setup.acks
+
+    monitor = CameraMonitor(ShipGraph(), setup.cameras, setup.position)
+    for t, notes, snap in run(monitor, setup.make_sources(), setup.detector, acks, a.realtime or a.voice):
         for i, note in enumerate(notes):
             print(f"{t:6.1f}s  {note}" if i == 0 else f"{'':9}{note}")
         if snap.guidance:

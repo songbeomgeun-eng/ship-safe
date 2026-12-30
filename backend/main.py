@@ -3,11 +3,8 @@ main.py
 
 FastAPI 기반 SHIP-SAFE 백엔드.
 
-⚠ 중요: 이 파일은 코드로는 완성되어 있으나, 이 대화가 실행되는 샌드박스는
-인터넷이 차단되어 있어 `pip install fastapi uvicorn` 을 실행할 수 없었고,
-따라서 이 파일 자체를 이 세션에서 직접 실행/검증하지는 못했다.
-반면 route_engine.py / risk_engine.py / ai_model.py / fire_simulation.py 는
-순수 Python(+numpy)만 사용하므로 이 세션에서 실제로 실행하고 tests/ 로 검증했다.
+/api/*와 /ws/state는 버튼·센서 입력 시뮬레이션, /api/live/*와 /ws/live는 카메라 시연 모드다.
+시연 모드는 serve_demo.py로 실행했을 때만 켜진다.
 
 로컬에서 실행하는 방법:
     pip install -r requirements.txt
@@ -15,20 +12,25 @@ FastAPI 기반 SHIP-SAFE 백엔드.
 """
 
 from __future__ import annotations
+from pathlib import Path
 from typing import Optional
+import asyncio
 
-from fastapi import FastAPI, WebSocket, WebSocketDisconnect
-from fastapi.middleware.cors import CORSMiddleware
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
 from ship_layout import ShipGraph, build_ship_layout_json, edge_key
 from route_engine import evaluate_pipeline, build_voice_message
 from fire_simulation import SimulationState
 from demo_scenario import DemoScenario
+from live_demo import LiveDemo, json_safe
 from risk_engine import TEMPERATURE_CRITICAL
 
 app = FastAPI(title="SHIP-SAFE API", version="0.2.0")
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
+# 웹 화면을 이 서버가 직접 제공하므로 다른 사이트의 접근(CORS)은 허용하지 않는다.
+# 허용하면 브라우저에 열린 다른 페이지가 화재 해제 같은 조작을 보낼 수 있다.
+INDEX_HTML = Path(__file__).resolve().parents[1] / "frontend" / "index.html"
 
 graph = ShipGraph()
 sim = SimulationState()
@@ -91,7 +93,7 @@ async def _broadcast_state():
 
 def _serialize_state():
     risk_map, door_states, edge_risk_map, route, diagnosis, voice = _compute_state()
-    return {
+    return json_safe({
         "currentPosition": sim.current_position,
         "fires": sim.fires,
         "blockedEdges": list(sim.blocked_edges),
@@ -103,7 +105,7 @@ def _serialize_state():
         "voice": voice,
         "log": sim.log[-30:],
         "elapsed": sim.elapsed,
-    }
+    })
 
 
 @app.get("/api/ship")
@@ -119,9 +121,7 @@ def get_state():
 @app.get("/api/risk")
 def get_risk():
     risk_map, door_states, edge_risk_map, _, _, _ = _compute_state()
-    return {"nodeRisk": {nid: r.__dict__ for nid, r in risk_map.items()},
-            "edgeRisk": {eid: r.__dict__ for eid, r in edge_risk_map.items()},
-            "doorStates": door_states}
+    return json_safe({"nodeRisk": risk_map, "edgeRisk": edge_risk_map, "doorStates": door_states})
 
 
 @app.get("/api/route")
@@ -203,3 +203,107 @@ async def ws_state(websocket: WebSocket):
     except WebSocketDisconnect:
         if websocket in _ws_clients:
             _ws_clients.remove(websocket)
+
+
+# ---------------- 카메라 시연 모드 (serve_demo.py로 실행) ----------------
+
+live: Optional[LiveDemo] = None
+_live_clients: dict[asyncio.Queue, asyncio.AbstractEventLoop] = {}
+
+
+def publish_live(payload: dict) -> None:
+    """작업 스레드에서 호출된다. 각 브라우저에는 가장 최신 상태만 남긴다."""
+    def put(q: asyncio.Queue):
+        while not q.empty():
+            q.get_nowait()
+        q.put_nowait(payload)
+    for q, loop in list(_live_clients.items()):
+        try:
+            loop.call_soon_threadsafe(put, q)
+        except RuntimeError:        # 서버가 종료되는 중
+            pass
+
+
+class NodeInput(BaseModel):
+    nodeId: str
+
+
+def _live() -> LiveDemo:
+    if live is None:
+        raise HTTPException(409, "시연 모드가 아닙니다. serve_demo.py로 실행하세요.")
+    return live
+
+
+# 조작 요청은 모두 JSON 본문을 받는다. 다른 사이트의 단순 폼 전송으로는 호출할 수 없게 하기 위해서다.
+class Empty(BaseModel):
+    pass
+
+
+@app.get("/")
+def index():
+    return FileResponse(INDEX_HTML)
+
+
+@app.post("/api/live/start")
+def live_start(_: Empty):
+    _live().start()
+    return {"ok": True}
+
+
+@app.post("/api/live/stop")
+def live_stop(_: Empty):
+    _live().stop()
+    return {"ok": True}
+
+
+@app.post("/api/live/ack")
+def live_ack(body: NodeInput):
+    """담당자의 화재 해제 확인. 30초 연속 미검출 조건은 서버가 다시 검사한다."""
+    demo = _live()
+    if not demo.running:
+        raise HTTPException(409, "시연이 실행 중이 아닙니다.")
+    try:
+        demo.acknowledge(body.nodeId)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    return {"ok": True}
+
+
+@app.post("/api/live/position")
+def live_position(body: NodeInput):
+    try:
+        _live().set_position(body.nodeId)
+    except ValueError as e:
+        raise HTTPException(422, str(e))
+    return {"ok": True}
+
+
+@app.websocket("/ws/live")
+async def ws_live(websocket: WebSocket):
+    await websocket.accept()
+    if live is None:
+        await websocket.send_json({"available": False})
+        await websocket.close()
+        return
+    q: asyncio.Queue = asyncio.Queue()
+    _live_clients[q] = asyncio.get_running_loop()
+    q.put_nowait(live.payload)
+
+    async def send():
+        while True:
+            await websocket.send_json(await q.get())
+
+    async def watch_disconnect():
+        while True:
+            await websocket.receive_text()
+
+    tasks = [asyncio.create_task(send()), asyncio.create_task(watch_disconnect())]
+    try:
+        done, _ = await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+        for task in done:
+            if not isinstance(task.exception(), (WebSocketDisconnect, RuntimeError)):
+                task.result()
+    finally:
+        for task in tasks:
+            task.cancel()
+        del _live_clients[q]

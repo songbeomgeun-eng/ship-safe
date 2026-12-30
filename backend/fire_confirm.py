@@ -66,11 +66,16 @@ class FireConfirmer:
                 self.state = SUSPECT if self.hits >= SUSPECT_COUNT else NORMAL
         return self.state
 
+    @property
+    def clear_seconds(self) -> float:
+        """지금까지 이어진 연속 미검출 시간(초)."""
+        return 0.0 if self._clear_since is None else self._last_frame - self._clear_since
+
     def can_clear(self, t: float) -> bool:
         """담당자가 해제할 수 있는 상태인가: 확정 상태이고, 영상이 이어진 채 30초간 미검출."""
         return (self.state == CONFIRMED and self._clear_since is not None
                 and t - self._last_frame <= MAX_GAP_S
-                and self._last_frame - self._clear_since >= CLEAR_SECONDS)
+                and self.clear_seconds >= CLEAR_SECONDS)
 
     def acknowledge(self, t: float) -> bool:
         """담당자 확인. 30초 미검출 조건이 채워진 뒤에만 받아들이고, 해제했으면 True를 반환한다."""

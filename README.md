@@ -23,11 +23,11 @@
 | `backend/risk_engine.py`, `route_engine.py`, `fire_simulation.py` | ✅ 이 세션에서 실행·검증 완료 | 순수 Python + numpy만 사용 |
 | `backend/ai_model.py` (로지스틱 회귀, numpy로 직접 학습) | ✅ 이 세션에서 실제로 학습·평가까지 완료 | 아래 "AI 모델" 절 참고 |
 | `tests/` (29개 unittest) | ✅ 이 세션에서 실행 → **29/29 통과** | 아래 "테스트 결과" 절 참고 |
-| `backend/main.py` (FastAPI) | ⚠️ 코드는 완성, **이 세션에서는 미실행** | sandbox에 인터넷이 차단되어 `pip install fastapi`를 할 수 없었습니다 |
+| `backend/main.py` (FastAPI) | ✅ 2026-12-30 실제 서버로 실행·검증 | `tests/test_live_server.py` |
 | `hardware/esp32/*.ino` | ⚠️ 코드는 완성, **컴파일/업로드 미검증** | 이 세션에 Arduino 툴체인·실물 ESP32가 없습니다 |
 
 즉, **브라우저 프론트엔드와 Route/Risk/AI/시뮬레이션 로직은 실제로 돌아가는 것을 확인했고**,
-FastAPI 서버와 ESP32 펌웨어는 "실행 가능한 상태로 작성된 코드"이지 "이 세션에서 실행해 본
+ESP32 펌웨어는 "실행 가능한 상태로 작성된 코드"이지 "이 세션에서 실행해 본
 코드"는 아닙니다. 이 차이를 숨기지 않는 것이 이 README의 목적입니다.
 
 ---
@@ -61,7 +61,7 @@ python3 -m unittest discover -s tests -v
 ### 테스트 결과 (2026-12-30, Windows PC에서 실행)
 
 ```
-Ran 94 tests in 8.907s
+Ran 102 tests in 11.580s
 OK
 ```
 
@@ -74,6 +74,7 @@ OK
 - `test_observation.py` — 미관측 구역 보간 (인접 평균, 최대 3회)
 - `test_fire_confirm.py` — 15프레임 중 3회 의심·10회 확정, 30초 미검출과 담당자 확인 해제
 - `test_video_demo.py` — 영상 입력, 검출기 교체, 카메라 가림, 모의 시연 전체 흐름
+- `test_live_server.py` — 실제 서버의 API와 웹 지도 실시간 전송
 - `test_real_video.py` — 실제 mp4 파일과 onnxruntime 실행 (`requirements-vision.txt` 필요, 없으면 건너뜀)
 - `test_training.py` — 데이터셋 검사, 학습·내보내기 호출 인자 (실제 학습은 하지 않음)
 - `test_voice_guide.py` — 한국어·영어 구문, 안내 시점, 음성 이어 붙이기
@@ -81,6 +82,7 @@ OK
 ## 녹화 영상 시연 모드
 
 ```bash
+python backend/serve_demo.py --script data/demo_detections.json          # 웹 지도로 보기 (http://127.0.0.1:8000)
 python backend/video_demo.py --script data/demo_detections.json          # 모의 실행 (numpy만 필요)
 python tools/make_voice.py                                               # 음성 파일 생성 (윈도우, 최초 1회)
 python backend/video_demo.py --script data/demo_detections.json --voice  # 음성 포함
@@ -96,6 +98,7 @@ python backend/video_demo.py --script data/demo_detections.json --voice  # 음�
 4. [녹화 영상 시연 모드](docs/04-video-demo.md)
 5. [모델 학습과 ONNX 내보내기](docs/05-model-training.md)
 6. [한국어·영어 음성 안내](docs/06-voice-guidance.md)
+7. [웹 지도 연결](docs/07-web-map.md)
 
 ## 4. FastAPI 백엔드 (로컬에서 실행)
 
@@ -157,7 +160,7 @@ Route Engine (route_engine.py — AI 경로 탐색, Safety > Distance)
 AI 경로 탐색은 120초 후까지의 연기 확산을 예측하고(`smoke_forecast.py`), 각 구역에 **도착할 시각의
 예측 농도**로 비용을 정합니다. 간선 비용 = `통과 시간 × (1 + 30 × 도착 시각의 예측 농도)`.
 원리와 코드 흐름은 [docs/01-smoke-forecast-routing.md](docs/01-smoke-forecast-routing.md)에 있습니다.
-단독 실행용 `frontend/index.html`에는 아직 적용되지 않았습니다(자체 JS 계산식 사용).
+`frontend/index.html`은 웹 시연에서 이 결과를 표시하고, 파일로 직접 열면 자체 JS 계산식을 씁니다.
 
 `FIRE`/`CRITICAL` 상태의 Zone과
 `blocked_edges`에 포함된 통로는 이동 불가능하게 처리됩니다(Priority: Safety > Distance).
