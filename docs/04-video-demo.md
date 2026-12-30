@@ -29,7 +29,7 @@ python backend/video_demo.py --camera D3_1_C=cam1.mp4 --camera D3_3_C=cam2.mp4 -
 | 검출기 | 용도 | 확인 상태 |
 |---|---|---|
 | `ScriptedDetector` | 모의. 정해 둔 시간표대로 결과를 낸다 | 실행 확인 |
-| `OnnxDetector` | PC. onnxruntime | 대역 객체로 전·후처리만 확인. 실제 모델 미실행 |
+| `OnnxDetector` | PC. onnxruntime | 실제 onnxruntime 실행 확인 (시험용 모델). 학습한 화재 모델은 미실행 |
 | `DeepxDetector` | 개발키트 NPU. Ultralytics + DX-RT | 대역 객체로 변환만 확인. 실제 장비 미실행 |
 
 ## 정해 둔 규칙
@@ -38,6 +38,12 @@ python backend/video_demo.py --camera D3_1_C=cam1.mp4 --camera D3_3_C=cam2.mp4 -
 - **의심 구역**은 농도를 최소 0.3으로 본다. 비용이 10배가 되어 다른 길이 있으면 돌아간다 (가정값).
 - **가려진 카메라**: 화면이 거의 한 가지 밝기이고 검출도 없으면 미관측으로 처리해 주변 값으로 추정한다 (기준은 가정값).
 - 확정 화재 구역의 온도는 카메라로 알 수 없어 상온으로 적는다. 화재 여부는 온도가 아니라 판정 결과로 정한다.
+
+## 검증
+- `tests/test_video_demo.py`: 검출기 교체, 카메라 가림, 모의 시연 전체 흐름 (numpy만 필요)
+- `tests/test_real_video.py`: 실제 mp4 파일 2개(30fps, 25fps)를 읽어 onnxruntime으로 돌리고 화재 확정, 우회 안내,
+  카메라 가림까지 확인한다. 영상은 만들어 낸 색 화면이고 모델은 '붉으면 화재'라고 답하는 시험용이므로
+  **검출 성능의 근거가 아니다.** `requirements-vision.txt`가 없으면 건너뛴다.
 
 ## 한계
 - 의심 단계에서도 비용이 바뀌므로 짧은 오탐에 경로가 잠깐 바뀌었다 돌아올 수 있다. 제안서 3-5의

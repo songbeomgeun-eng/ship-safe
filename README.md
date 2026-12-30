@@ -61,7 +61,7 @@ python3 -m unittest discover -s tests -v
 ### 테스트 결과 (2026-12-30, Windows PC에서 실행)
 
 ```
-Ran 90 tests in 4.367s
+Ran 94 tests in 8.907s
 OK
 ```
 
@@ -74,6 +74,7 @@ OK
 - `test_observation.py` — 미관측 구역 보간 (인접 평균, 최대 3회)
 - `test_fire_confirm.py` — 15프레임 중 3회 의심·10회 확정, 30초 미검출과 담당자 확인 해제
 - `test_video_demo.py` — 영상 입력, 검출기 교체, 카메라 가림, 모의 시연 전체 흐름
+- `test_real_video.py` — 실제 mp4 파일과 onnxruntime 실행 (`requirements-vision.txt` 필요, 없으면 건너뜀)
 - `test_training.py` — 데이터셋 검사, 학습·내보내기 호출 인자 (실제 학습은 하지 않음)
 - `test_voice_guide.py` — 한국어·영어 구문, 안내 시점, 음성 이어 붙이기
 

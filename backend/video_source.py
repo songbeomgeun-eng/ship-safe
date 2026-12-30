@@ -33,7 +33,7 @@ def video_frames(camera: str, path: str, capture=None) -> Iterator[Frame]:
                 continue
             ok, bgr = capture.retrieve()
             sent += 1
-            yield Frame(camera, round(t, 3), bgr[..., ::-1] if ok else None)
+            yield Frame(camera, round(t, 3), np.ascontiguousarray(bgr[..., ::-1]) if ok else None)
     finally:
         capture.release()
 

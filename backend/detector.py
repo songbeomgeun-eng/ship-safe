@@ -13,6 +13,11 @@ import ast
 
 import numpy as np
 
+try:
+    import cv2
+except ImportError:     # 모의 실행과 시험은 numpy만으로 동작해야 한다
+    cv2 = None
+
 FIRE, SMOKE = "fire", "smoke"
 MIN_CONFIDENCE = 0.25       # 검출로 인정하는 최소 신뢰도 (가정값. 학습 후 시험 데이터로 조정)
 INPUT_SIZE = 640
@@ -52,14 +57,11 @@ class ScriptedDetector(Detector):
 
 # ---------------- ONNX 모델용 전처리·후처리 ----------------
 
-def letterbox(image: np.ndarray, size: int = INPUT_SIZE):
-    """가로세로 비율을 유지해 size×size로 줄이고 남는 곳을 회색(114)으로 채운다.
-    반환: (결과 이미지, 배율, 왼쪽 여백, 위쪽 여백)"""
+def _resize_numpy(image: np.ndarray, nw: int, nh: int) -> np.ndarray:
+    """양선형 축소. OpenCV가 없을 때만 쓴다 (결과는 cv2.resize와 같지만 느리다)."""
     h, w = image.shape[:2]
-    scale = min(size / h, size / w)
-    nh, nw = max(1, round(h * scale)), max(1, round(w * scale))
 
-    def axis(n_out, n_in):      # 양선형 보간에 쓸 두 이웃 픽셀과 가중치
+    def axis(n_out, n_in):      # 두 이웃 픽셀과 가중치
         pos = np.clip((np.arange(n_out) + 0.5) * n_in / n_out - 0.5, 0, n_in - 1)
         lo = pos.astype(int)
         return lo, np.minimum(lo + 1, n_in - 1), (pos - lo).astype(np.float32)
@@ -69,8 +71,17 @@ def letterbox(image: np.ndarray, size: int = INPUT_SIZE):
     fx, fy = fx[None, :, None], fy[:, None, None]
     top = image[y0][:, x0] * (1 - fx) + image[y0][:, x1] * fx
     bottom = image[y1][:, x0] * (1 - fx) + image[y1][:, x1] * fx
-    resized = np.rint(top * (1 - fy) + bottom * fy).astype(np.uint8)
+    return np.rint(top * (1 - fy) + bottom * fy).astype(np.uint8)
 
+
+def letterbox(image: np.ndarray, size: int = INPUT_SIZE):
+    """가로세로 비율을 유지해 size×size로 줄이고 남는 곳을 회색(114)으로 채운다.
+    반환: (결과 이미지, 배율, 왼쪽 여백, 위쪽 여백)"""
+    h, w = image.shape[:2]
+    scale = min(size / h, size / w)
+    nh, nw = max(1, round(h * scale)), max(1, round(w * scale))
+
+    resized = cv2.resize(image, (nw, nh), interpolation=cv2.INTER_LINEAR) if cv2 else _resize_numpy(image, nw, nh)
     left, upper = (size - nw) // 2, (size - nh) // 2
     canvas = np.full((size, size, 3), 114, dtype=np.uint8)
     canvas[upper:upper + nh, left:left + nw] = resized
