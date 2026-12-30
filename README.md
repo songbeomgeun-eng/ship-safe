@@ -58,10 +58,10 @@ cd ship-safe
 python3 -m unittest discover -s tests -v
 ```
 
-### 테스트 결과 (이 세션에서 실행함)
+### 테스트 결과 (2026-12-30, Windows PC에서 실행)
 
 ```
-Ran 29 tests in 0.124s
+Ran 41 tests in 2.596s
 OK
 ```
 
@@ -69,6 +69,8 @@ OK
 - `test_route.py` — 화재 없음/화재 회피/다층 우회/경로 차단 후 재계산/No-Route 진단/그래프 검증
 - `test_risk.py` — 기본 안전 상태/화재 인접구역 위험도 상승/화재 확정 시 AI 확률과 무관하게 FIRE 강제/원거리 구역 안전 유지
 - `test_fire.py` — 화재·연기 추가/제거/연기가 기존 화재를 덮어쓰지 않음/음성 안내가 실제 Route와 일치하는지(섹션 4-2 버그 수정 검증)
+- `test_demo_scenario.py` — T=0~30 시연 단계별 상태 변화
+- `test_smoke_forecast.py` — 120초 연기 확산 예측/도착 시각 기준 비용/화점 무작위 1,000회에서 화재 노드·폐쇄 간선 통과 0건
 
 ## 4. FastAPI 백엔드 (로컬에서 실행)
 
@@ -95,7 +97,7 @@ Risk Engine (risk_engine.py — 화재/연기 확산 근사 + 상태 산출)
         ↓
 Safety Rule Engine (risk_engine.evaluate_risk — 확정 화재는 AI와 무관하게 FIRE 강제)
         ↓
-Route Engine (route_engine.py — A*, Safety > Distance)
+Route Engine (route_engine.py — AI 경로 탐색, Safety > Distance)
         ↓
    ┌────┴────┐
    ↓         ↓
@@ -127,7 +129,12 @@ Route Engine (route_engine.py — A*, Safety > Distance)
 
 ## Route Engine
 
-A* 탐색이며, Total Cost = `distance × 0.1 + status_cost(risk)`. `FIRE`/`CRITICAL` 상태의 Zone과
+AI 경로 탐색은 120초 후까지의 연기 확산을 예측하고(`smoke_forecast.py`), 각 구역에 **도착할 시각의
+예측 농도**로 비용을 정합니다. 간선 비용 = `통과 시간 × (1 + 30 × 도착 시각의 예측 농도)`.
+원리와 코드 흐름은 [docs/01-smoke-forecast-routing.md](docs/01-smoke-forecast-routing.md)에 있습니다.
+단독 실행용 `frontend/index.html`에는 아직 적용되지 않았습니다(자체 JS 계산식 사용).
+
+`FIRE`/`CRITICAL` 상태의 Zone과
 `blocked_edges`에 포함된 통로는 이동 불가능하게 처리됩니다(Priority: Safety > Distance).
 경로를 찾지 못하면 단순히 "없음"이 아니라, 도달 가능한 화재/위험구역 수·도달 가능한 출구
 수·가장 가까운 안전구역까지 알려주는 진단 정보(`NoRouteDiagnosis`)를 함께 반환합니다.
@@ -139,13 +146,13 @@ A* 탐색이며, Total Cost = `distance × 0.1 + status_cost(risk)`. `FIRE`/`CRI
    `.node-exit.status-*` 규칙 추가 및 인라인 `fill="transparent"` 제거로 수정했습니다.
 2. **음성 안내와 실제 Route 불일치** — 기존에는 Deck 전체 평균 안전도(`bestSide`)로 좌/우를
    추천해 실제 계산된 경로와 다른 방향을 안내할 수 있었습니다. `describe_step()` /
-   `build_voice_message()`가 **실제 A* 경로의 다음 hop**을 그대로 읽어 안내하도록 수정했고,
+   `build_voice_message()`가 **실제로 계산된 경로의 다음 hop**을 그대로 읽어 안내하도록 수정했고,
    `test_voice_matches_route` 테스트로 일치 여부를 검증합니다.
-3. **Dijkstra → A***로 전환, Risk Engine에서 AI 예측과 Safety Rule을 명시적으로 분리.
+3. **Dijkstra → AI 경로 탐색**로 전환, Risk Engine에서 AI 예측과 Safety Rule을 명시적으로 분리.
 
 ## 이번 라운드 업데이트 (Edge Risk · 방화문 · 실시간 시뮬레이션 · 센서 API)
 
-기존 구조(5-Deck, Node ID 체계, AI 모델, A* Route Engine, Web UI)는 그대로 유지하면서
+기존 구조(5-Deck, Node ID 체계, AI 모델, AI 경로 탐색 Route Engine, Web UI)는 그대로 유지하면서
 다음을 통합·보완했습니다. 전부 이 세션에서 실행해 검증했습니다(백엔드 29/29 테스트 통과,
 Playwright 헤드리스 브라우저로 전체 시뮬레이션 실행 확인).
 

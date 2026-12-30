@@ -1,21 +1,23 @@
 """
 route_engine.py
 
-Dynamic Route Engine (A*, Safety > Distance).
+Dynamic Route Engine (도착 시각에 따라 비용이 달라지는 A*).
 
-Total Cost = distance_weight * distance + status_cost(risk)
-FIRE / CRITICAL 상태의 Node, 그리고 blocked_edges 에 포함된 통로는 이동 불가능하게 처리한다.
+간선 비용 = 통과 시간 × (1 + 30 × 도착 시각의 예측 농도)      (제안서 식 (2))
+예측 농도는 smoke_forecast.py가 120초 후까지 계산한다.
+FIRE / CRITICAL 상태의 Node, 그리고 닫히거나 차단된 통로는 이동 불가능하게 처리한다.
 
 find_route() 가 경로를 찾지 못하면 None 대신 diagnose_no_route() 의 결과를 함께 반환하여
 "왜 경로가 없는지"를 설명할 수 있게 한다 (SAFE ROUTE NOT FOUND 로 끝내지 않기 위함).
 """
 
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Set
 import heapq
 
 from ship_layout import ShipGraph
+from smoke_forecast import SmokeForecast, forecast_smoke
 from risk_engine import (
     RiskResult, EdgeRiskResult, STATUS_COST, build_risk_map,
     compute_door_states, evaluate_edge_risk,
@@ -26,7 +28,10 @@ import risk_engine as _risk_engine_module  # for _dijkstra_from reuse
 @dataclass
 class RouteResult:
     path: List[str]
-    cost: float
+    cost: float                 # 식 (2)의 합 (연기가 없으면 이동 시간(초)과 같다)
+    travel_time: float = 0.0    # 출구까지 예상 이동 시간(초). 연기로 느려지는 효과는 미반영
+    arrival_times: List[float] = field(default_factory=list)    # path의 각 Node 도착 시각(초)
+    predicted_smoke: List[float] = field(default_factory=list)  # 그 시각의 예측 농도(0~1)
 
 
 @dataclass
@@ -41,67 +46,97 @@ class NoRouteDiagnosis:
 EXIT_IDS = ["EXIT_FWD", "EXIT_AFT"]
 
 
-def _heuristic(graph: ShipGraph, node_id: str) -> float:
-    n = graph.nodes[node_id]
-    if n.type == "sink":
-        return 0.0
-    best = float("inf")
-    for exit_id in EXIT_IDS:
-        en = graph.nodes[exit_id]
-        approx = abs(n.x - en.x) * 0.1 + abs(n.deck - 1) * 0.9
-        best = min(best, approx)
+RISK_WEIGHT = 30.0      # 식 (2)의 위험 가중치 λ
+WALK_SPEED = 1.0        # 통로 이동 속도 m/s (가정값)
+STAIR_SPEED = 0.5       # 계단 이동 속도 m/s (가정값)
+
+
+def _travel_times(graph: ShipGraph) -> Dict[str, float]:
+    """간선별 통과 시간 τ(초)."""
+    return {e.id: e.distance / (STAIR_SPEED if e.type == "stair" else WALK_SPEED) for e in graph.edges}
+
+
+def _remaining_times(graph: ShipGraph, tau: Dict[str, float]) -> Dict[str, float]:
+    """A* 휴리스틱: 연기도 차단도 없을 때 안전구역까지 걸리는 최소 시간.
+    실제 비용은 항상 이 값 이상이므로 휴리스틱이 비용을 과대평가하지 않는다."""
+    best = {"SAFE_EXIT": 0.0}
+    heap = [(0.0, "SAFE_EXIT")]
+    while heap:
+        d, u = heapq.heappop(heap)
+        if d > best[u]:
+            continue
+        for v, _, edge_id in graph.adjacency[u]:
+            nd = d + tau[edge_id]
+            if nd < best.get(v, float("inf")):
+                best[v] = nd
+                heapq.heappush(heap, (nd, v))
     return best
 
 
 def find_route(graph: ShipGraph, start_id: str, risk_map: Dict[str, RiskResult],
-                edge_risk_map: Dict[str, EdgeRiskResult]):
-    """A* 탐색. Node Risk(도착 Node의 상태) + Edge Risk(통로 자체의 연기/방화문 상태)를
-    모두 비용에 반영한다 (섹션 4/6). FIRE/CRITICAL Node와 통행 불가 Edge는 비용이 아니라
-    아예 탐색에서 제외한다 (섹션 5: '높은 비용'이 아니라 '통과 불가능').
+                edge_risk_map: Dict[str, EdgeRiskResult],
+                forecast: Optional[SmokeForecast] = None):
+    """시간 의존 A* 탐색. 각 Node에 도착하는 시각을 함께 계산하고, 그 시각의 예측 농도로
+    간선 비용을 정한다. FIRE/CRITICAL Node와 통행 불가 Edge는 비용이 아니라 아예 탐색에서
+    제외한다 (섹션 5: '높은 비용'이 아니라 '통과 불가능').
+
+    forecast를 생략하면 현재 농도가 그대로 유지된다고 보고 탐색한다.
+    Node마다 비용이 가장 작은 도착 기록 하나만 남기므로, 시간에 따라 비용이 변하는 조건에서
+    이론적 최적해를 항상 보장하지는 않는다 (사전 시뮬레이션과 같은 방식).
     성공 시 (RouteResult, None), 실패 시 (None, NoRouteDiagnosis)."""
+    def smoke_at(node_id: str, seconds: float) -> float:
+        if forecast is not None:
+            return forecast.at(node_id, seconds)
+        return risk_map[node_id].smoke / 100.0
+
+    tau = _travel_times(graph)
+    remaining = _remaining_times(graph, tau)
     g_score = {nid: float("inf") for nid in graph.nodes}
-    f_score = {nid: float("inf") for nid in graph.nodes}
+    arrival = {start_id: 0.0}
     prev: Dict[str, str] = {}
     g_score[start_id] = 0.0
-    f_score[start_id] = _heuristic(graph, start_id)
 
-    open_heap = [(f_score[start_id], start_id)]
+    # (예상 총비용, -지금까지 비용, Node). 예상 총비용이 같으면 더 많이 진행한 경로를 먼저 편다.
+    open_heap = [(remaining.get(start_id, float("inf")), 0.0, start_id)]
     visited: Set[str] = set()
 
     while open_heap:
-        _, u = heapq.heappop(open_heap)
+        _, _, u = heapq.heappop(open_heap)
         if u in visited:
             continue
         visited.add(u)
         if u == "SAFE_EXIT":
             break
-        for v, dist, edge_id in graph.adjacency[u]:
+        for v, _, edge_id in graph.adjacency[u]:
             if v in visited:
                 continue
             edge_risk = edge_risk_map.get(edge_id)
             if edge_risk and edge_risk.blocked:
                 continue
-            node_cost = STATUS_COST[risk_map[v].status]
-            if node_cost == float("inf"):
+            if STATUS_COST[risk_map[v].status] == float("inf"):
                 continue
-            edge_cost = edge_risk.edge_cost if edge_risk else 0
-            tentative = g_score[u] + dist * 0.1 + node_cost + edge_cost
+            t_arrive = arrival[u] + tau[edge_id]
+            tentative = g_score[u] + tau[edge_id] * (1 + RISK_WEIGHT * smoke_at(v, t_arrive))
             if tentative < g_score[v]:
                 prev[v] = u
                 g_score[v] = tentative
-                f_score[v] = tentative + _heuristic(graph, v)
-                heapq.heappush(open_heap, (f_score[v], v))
+                arrival[v] = t_arrive
+                heapq.heappush(open_heap, (tentative + remaining[v], -tentative, v))
 
     if g_score.get("SAFE_EXIT", float("inf")) == float("inf"):
         return None, diagnose_no_route(graph, start_id, risk_map, visited)
 
     path = ["SAFE_EXIT"]
-    cur = "SAFE_EXIT"
-    while cur != start_id:
-        cur = prev[cur]
-        path.insert(0, cur)
-    path = [nid for nid in path if nid != "SAFE_EXIT"]
-    return RouteResult(path=path, cost=round(g_score["SAFE_EXIT"], 1)), None
+    while path[-1] != start_id:
+        path.append(prev[path[-1]])
+    path = [nid for nid in reversed(path) if nid != "SAFE_EXIT"]
+    return RouteResult(
+        path=path,
+        cost=round(g_score["SAFE_EXIT"], 1),
+        travel_time=round(arrival["SAFE_EXIT"], 1),
+        arrival_times=[round(arrival[nid], 1) for nid in path],
+        predicted_smoke=[round(smoke_at(nid, arrival[nid]), 3) for nid in path],
+    ), None
 
 
 def evaluate_pipeline(graph: ShipGraph, fires: Dict[str, dict], start_id: str,
@@ -113,7 +148,8 @@ def evaluate_pipeline(graph: ShipGraph, fires: Dict[str, dict], start_id: str,
             -> risk_map            (AI Prediction + Safety Rule, risk_engine.build_risk_map)
             -> door_states         (Safety Rule: 인접 위험구역 방화문 자동 폐쇄)
             -> edge_risk_map       (Node Risk와 분리된 Edge Risk: 연기 노출 + 방화문 상태)
-            -> route/diagnosis     (A*, Node Risk + Edge Risk 반영)
+            -> forecast            (현재 농도에서 120초 후까지 연기 확산 예측)
+            -> route/diagnosis     (A*, 도착 시각의 예측 농도 + 통행 불가 규칙 반영)
 
     frontend나 API 핸들러가 각 단계를 따로 재계산하지 않고 이 함수 하나만 호출하면
     되도록 하여 '하나의 authoritative state'를 보장한다 (섹션 20)."""
@@ -121,7 +157,13 @@ def evaluate_pipeline(graph: ShipGraph, fires: Dict[str, dict], start_id: str,
     risk_map = build_risk_map(graph, fires)
     door_states = compute_door_states(graph, risk_map, manual_doors)
     edge_risk_map = evaluate_edge_risk(graph, risk_map, door_states, user_blocked_edges)
-    route, diagnosis = find_route(graph, start_id, risk_map, edge_risk_map)
+    forecast = forecast_smoke(
+        graph,
+        smoke_now={nid: r.smoke / 100.0 for nid, r in risk_map.items()},
+        fire_nodes=[nid for nid, r in risk_map.items() if r.status == "FIRE"],
+        closed_edges=[eid for eid, st in door_states.items() if st in ("CLOSED", "AUTO_CLOSED")],
+    )
+    route, diagnosis = find_route(graph, start_id, risk_map, edge_risk_map, forecast)
     return risk_map, door_states, edge_risk_map, route, diagnosis
 
 
