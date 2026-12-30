@@ -17,7 +17,7 @@ from typing import Optional
 import asyncio
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 
 from ship_layout import ShipGraph, build_ship_layout_json, edge_key
@@ -276,6 +276,12 @@ def live_position(body: NodeInput):
     except ValueError as e:
         raise HTTPException(422, str(e))
     return {"ok": True}
+
+
+@app.get("/api/live/frames")
+def live_frames():
+    """입력 영상과 검출 상자. 저장하지 않으며, 서버를 실행한 컴퓨터의 브라우저에만 보인다."""
+    return JSONResponse(json_safe(_live().frames()), headers={"Cache-Control": "no-store"})
 
 
 @app.websocket("/ws/live")

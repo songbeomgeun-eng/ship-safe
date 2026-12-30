@@ -145,6 +145,18 @@ class TestLiveServer(unittest.TestCase):
         self.assertEqual(self.request("/api/live/stop", {}, "text/plain")[0], 422)
         self.assertTrue(main.live.running)
 
+    def test_frames_with_boxes_are_served_without_caching(self):
+        self.assertEqual(self.request("/api/live/frames")[0], 409)          # 시연 모드가 아닐 때
+        self.use_demo()
+        self.request("/api/live/start", {})
+        time.sleep(0.5)
+        with urllib.request.urlopen(f"http://{self.host}/api/live/frames", timeout=10) as r:
+            self.assertEqual(r.headers["Cache-Control"], "no-store")
+            self.assertIsNone(r.headers["Access-Control-Allow-Origin"])     # 다른 웹사이트는 영상을 읽지 못한다
+            (cam,) = strict_json(r.read().decode())
+        self.assertTrue(cam["image"].startswith("data:image/"))
+        self.assertEqual(cam["boxes"], [{"label": FIRE, "box": BOX, "confidence": None}])
+
     def test_video_error_is_shown_not_swallowed(self):
         def broken():
             raise FileNotFoundError("영상을 열 수 없습니다: cam1.mp4")

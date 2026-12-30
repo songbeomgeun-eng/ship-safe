@@ -1,8 +1,10 @@
 {
-  "description": "모의 검출 시간표. 실제 영상이나 모델에서 얻은 값이 아니다.",
+  "description": "모의 검출·인원 시간표. 실제 영상이나 모델에서 얻은 값이 아니다. fire_at은 화재가 나타난 것으로 정한 시각이다.",
   "duration": 90,
   "cameras": {
     "D3_1_C": {
+      "fire_at": 8.0,
+      "people": [{"from": 0, "count": 2}, {"from": 12, "count": 1}, {"from": 16, "count": 0}],
       "events": [
         {"from": 3.0, "to": 3.5, "label": "fire", "box": [0.4, 0.5, 0.5, 0.6]},
         {"from": 8.0, "to": 18.0, "label": "fire", "box": [0.35, 0.4, 0.6, 0.9]},
@@ -11,6 +13,7 @@
     },
     "D3_3_C": {
       "blocked": [[36.0, 42.0]],
+      "people": [{"from": 0, "count": 1}, {"from": 14, "count": 3}, {"from": 40, "count": 2}, {"from": 55, "count": 0}],
       "events": [
         {"from": 22.0, "to": 34.0, "label": "smoke", "box": [0.0, 0.0, 1.0, 0.6]}
       ]

@@ -12,7 +12,7 @@ video_demo.py — 녹화 영상 입력 시연 모드
 """
 
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable, Dict, Iterator, List, Optional, Tuple
 import argparse
 import heapq
@@ -21,7 +21,8 @@ import queue
 import time
 
 from camera_monitor import CameraMonitor, Snapshot
-from detector import DeepxDetector, Detector, Frame, OnnxDetector, ScriptedDetector
+from detector import DeepxDetector, Detection, Detector, Frame, OnnxDetector, ScriptedDetector
+from occupancy import ScriptedPeopleCounter
 from ship_layout import ShipGraph
 from voice_guide import LANGUAGES, Announcer, VoicePlayer, render_text
 from video_source import simulated_frames, video_frames
@@ -34,12 +35,16 @@ STATE_KO = {"NORMAL": "정상", "SUSPECT": "화재 의심", "CONFIRMED": "화재
 def run(monitor: CameraMonitor, sources: Dict[str, Iterator[Frame]], detector: Detector,
         acks: List[Tuple[str, float]] = (), realtime: bool = False,
         commands: Optional[queue.SimpleQueue] = None,
-        every_evaluation: bool = False) -> Iterator[Tuple[float, List[str], Snapshot]]:
+        every_evaluation: bool = False,
+        on_frame: Optional[Callable[[Frame, List[Detection], float], None]] = None,
+        started: Optional[float] = None) -> Iterator[Tuple[float, List[str], Snapshot]]:
     """모든 카메라의 프레임을 시간순으로 처리하고, 판정·경로·안내가 바뀔 때마다
     (시각, 바뀐 내용, 전체 상태)를 내보낸다. 처음 상태는 항상 한 번 내보낸다.
 
     commands: 실행 중에 받는 조작. ("ack", 카메라 구역) 또는 ("position", 새 위치)
-    every_evaluation: 바뀐 내용이 없어도 다시 계산할 때마다 내보낸다 (화면 갱신용)"""
+    every_evaluation: 바뀐 내용이 없어도 다시 계산할 때마다 내보낸다 (화면 갱신용)
+    on_frame: 프레임을 처리할 때마다 (프레임, 검출 결과, 검출과 판정에 걸린 초)로 부른다 (영상 표시와 성능 측정용)
+    started: 영상 시각 0초에 해당하는 time.monotonic() 값"""
     acks = sorted(acks, key=lambda a: a[1])
     names = monitor.graph.nodes
     announcer = Announcer(monitor.graph)
@@ -47,7 +52,7 @@ def run(monitor: CameraMonitor, sources: Dict[str, Iterator[Frame]], detector: D
     next_eval = 0.0
     ended: List[str] = []
     lost = set()
-    started = time.monotonic()
+    started = time.monotonic() if started is None else started
 
     for frame in heapq.merge(*_with_end_marks(sources), key=lambda f: f.t):
         if realtime:
@@ -72,7 +77,11 @@ def run(monitor: CameraMonitor, sources: Dict[str, Iterator[Frame]], detector: D
             notes.append(f"영상 종료: {frame.camera}")
             changed = False
         else:
-            changed = monitor.update(frame, detector.detect(frame) if frame.image is not None else [])
+            begin = time.perf_counter()
+            detections = detector.detect(frame) if frame.image is not None else []
+            changed = monitor.update(frame, detections)
+            if on_frame:
+                on_frame(frame, detections, time.perf_counter() - begin)
         for cam in ended:
             monitor.video_ended(cam, frame.t)
 
@@ -131,6 +140,9 @@ class DemoSetup:
     position: str
     acks: List[Tuple[str, float]]
     simulated: bool                                             # 검출 결과가 모의 시간표인가
+    simulated_video: bool = False                               # 입력 영상도 모의 화면인가
+    people: Optional[ScriptedPeopleCounter] = None              # 인원 계수기. 없으면 인원을 표시하지 않는다
+    fire_at: Dict[str, float] = field(default_factory=dict)     # 영상에 화재가 나타나는 시각 (지연 측정용)
 
 
 def add_arguments(p: argparse.ArgumentParser) -> None:
@@ -140,6 +152,8 @@ def add_arguments(p: argparse.ArgumentParser) -> None:
     p.add_argument("--model", help="onnx 파일 또는 *_deepx_model 폴더")
     p.add_argument("--script", help="모의 검출 시간표(JSON)")
     p.add_argument("--position", default="D3_2_C", help="대피자의 현재 구역")
+    p.add_argument("--fire-at", action="append", default=[], type=lambda s: _pair(s, "@"), metavar="구역@초",
+                   help="영상에 화재가 나타나는 시각. 사람이 영상을 보고 확인해 넣는다 (웹 화면의 지연 측정용)")
     p.add_argument("--voice", action="store_true", help="음성 안내 재생 (영상 속도로 실행, tools/make_voice.py 먼저 실행)")
 
 
@@ -165,8 +179,20 @@ def prepare(p: argparse.ArgumentParser, a: argparse.Namespace) -> DemoSetup:
 
     cameras = list(dict(a.camera) or script["cameras"])
     CameraMonitor(ShipGraph(), cameras, a.position)     # 구역 이름이 틀렸으면 시작하기 전에 알린다
+    scripted = script["cameras"] if script else {}
+    fire_at = {c: v["fire_at"] for c, v in scripted.items() if "fire_at" in v}
+    try:
+        fire_at.update({c: float(t) for c, t in a.fire_at})
+    except ValueError:
+        p.error("--fire-at의 시각은 숫자(초)로 입력하세요")
+    unknown = set(dict(a.fire_at)) - set(cameras)
+    if unknown:
+        p.error(f"--fire-at에 카메라가 없는 구역이 있습니다: {', '.join(sorted(unknown))}")
+    people = {c: v["people"] for c, v in scripted.items() if "people" in v and c in cameras}
     return DemoSetup(cameras, make_sources, detector, a.position,
-                     [(x["camera"], x["at"]) for x in (script or {}).get("acks", [])], script is not None)
+                     [(x["camera"], x["at"]) for x in (script or {}).get("acks", [])], script is not None,
+                     simulated_video=not a.camera, people=ScriptedPeopleCounter(people) if people else None,
+                     fire_at=fire_at)
 
 
 def main(argv: Optional[List[str]] = None) -> None:
