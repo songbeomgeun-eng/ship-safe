@@ -8,14 +8,18 @@ live_demo.py
 from __future__ import annotations
 from dataclasses import asdict, is_dataclass
 from itertools import takewhile
-from typing import Any, Callable, List, Optional
+from typing import Any, Callable, Dict, List, Optional, Tuple
 import math
 import queue
 import threading
 
-from camera_monitor import CameraMonitor, Snapshot
+from camera_monitor import CameraMonitor, Snapshot, is_blocked
+from detector import Detection, Frame
 from fire_confirm import CLEAR_SECONDS
+from frame_image import data_url
 from observation import UNKNOWN
+from occupancy import OccupancyTracker
+from performance import PerformanceMeter
 from risk_engine import STATUS_ORDER
 from ship_layout import ShipGraph
 from video_demo import DemoSetup, run
@@ -76,11 +80,15 @@ class LiveDemo:
         self._stop = threading.Event()
         self._commands: queue.SimpleQueue = queue.SimpleQueue()
         self.position = setup.position
+        self._frames: Dict[str, Tuple[Frame, List[Detection]]] = {}     # 카메라별 가장 최근 프레임 (메모리에만 둔다)
         self.payload = self._base()
 
     def _base(self) -> dict:
         return {"available": True, "running": False, "finished": False, "error": None, "t": 0.0,
-                "simulated": self.setup.simulated, "serverVoice": self.player is not None, "cameras": self.setup.cameras, "position": self.position,
+                "simulated": self.setup.simulated, "serverVoice": self.player is not None,
+                "simulatedVideo": self.setup.simulated_video, "cameras": self.setup.cameras, "position": self.position,
+                "people": None, "peopleSimulated": bool(self.setup.people and self.setup.people.simulated),
+                "performance": None,
                 "clearRequired": CLEAR_SECONDS, "log": [], "guidance": None, "guidanceId": 0, "snapshot": None}
 
     @property
@@ -91,6 +99,7 @@ class LiveDemo:
         """처음부터 다시 시작한다."""
         with self._lock:
             self._halt()
+            self._frames = {}
             self._stop, self._commands = threading.Event(), queue.SimpleQueue()
             self._thread = threading.Thread(target=self._work, args=(self._stop, self._commands), daemon=True)
             self._thread.start()
@@ -99,8 +108,23 @@ class LiveDemo:
         with self._lock:
             self._halt()
             self.position = self.setup.position     # 다음 시연은 처음 위치에서 시작한다
+            self._frames = {}
             self.payload = self._base()
             self.publish(self.payload)
+
+    def frames(self) -> List[dict]:
+        """화면에 보여 줄 카메라별 최근 영상과 그 영상의 검출 상자. 요청이 있을 때만 압축한다."""
+        latest, result = self._frames, []
+        for cam in self.setup.cameras:
+            frame, detections = latest.get(cam, (None, []))
+            image = frame.image if frame else None
+            result.append({
+                "camera": cam, "t": frame.t if frame else None,
+                "image": data_url(image) if image is not None else None,
+                # 모의 검출의 신뢰도는 잰 값이 아니므로 보내지 않는다
+                "boxes": [{"label": d.label, "box": d.box,
+                           "confidence": None if self.setup.simulated else d.confidence} for d in detections]})
+        return result
 
     def _halt(self) -> None:
         self._stop.set()
@@ -133,8 +157,18 @@ class LiveDemo:
             monitor = CameraMonitor(ShipGraph(), self.setup.cameras, self.position)
             sources = {cam: takewhile(lambda f: not stop.is_set(), frames)
                        for cam, frames in self.setup.make_sources().items()}
-            for t, notes, snap in run(monitor, sources, self.setup.detector, realtime=True,
-                                      commands=commands, every_evaluation=True):
+            people = OccupancyTracker(self.setup.people) if self.setup.people else None
+            meter = PerformanceMeter(self.setup.fire_at)
+            frames = self._frames
+
+            def on_frame(frame: Frame, detections: List[Detection], seconds: float) -> None:
+                meter.frame_done(frame, detections, seconds)
+                frames[frame.camera] = (frame, detections)
+                if people and not is_blocked(frame.image):
+                    people.update(frame)
+
+            for t, notes, snap in run(monitor, sources, self.setup.detector, realtime=True, commands=commands,
+                                      every_evaluation=True, on_frame=on_frame, started=meter.started):
                 if stop.is_set():
                     return
                 log = [{"t": t, "text": n} for n in reversed(notes)] + log
@@ -145,6 +179,11 @@ class LiveDemo:
                     payload["guidanceId"] += 1
                     if self.player:
                         self.player.play(snap.guidance)
+                    meter.guidance_issued(snap.fires)
+                payload["performance"] = json_safe(meter.summary())
+                if people:
+                    payload["people"] = {cam: {"count": z.count, "at": z.at, "current": cam not in snap.unobserved}
+                                         for cam, z in people.zones.items()}
                 self.payload = payload
                 self.publish(payload)
             if stop.is_set():
