@@ -61,7 +61,7 @@ python3 -m unittest discover -s tests -v
 ### 테스트 결과 (2026-12-30, Windows PC에서 실행)
 
 ```
-Ran 41 tests in 2.596s
+Ran 90 tests in 4.367s
 OK
 ```
 
@@ -71,6 +71,30 @@ OK
 - `test_fire.py` — 화재·연기 추가/제거/연기가 기존 화재를 덮어쓰지 않음/음성 안내가 실제 Route와 일치하는지(섹션 4-2 버그 수정 검증)
 - `test_demo_scenario.py` — T=0~30 시연 단계별 상태 변화
 - `test_smoke_forecast.py` — 120초 연기 확산 예측/도착 시각 기준 비용/화점 무작위 1,000회에서 화재 노드·폐쇄 간선 통과 0건
+- `test_observation.py` — 미관측 구역 보간 (인접 평균, 최대 3회)
+- `test_fire_confirm.py` — 15프레임 중 3회 의심·10회 확정, 30초 미검출과 담당자 확인 해제
+- `test_video_demo.py` — 영상 입력, 검출기 교체, 카메라 가림, 모의 시연 전체 흐름
+- `test_training.py` — 데이터셋 검사, 학습·내보내기 호출 인자 (실제 학습은 하지 않음)
+- `test_voice_guide.py` — 한국어·영어 구문, 안내 시점, 음성 이어 붙이기
+
+## 녹화 영상 시연 모드
+
+```bash
+python backend/video_demo.py --script data/demo_detections.json          # 모의 실행 (numpy만 필요)
+python tools/make_voice.py                                               # 음성 파일 생성 (윈도우, 최초 1회)
+python backend/video_demo.py --script data/demo_detections.json --voice  # 음성 포함
+```
+
+실제 영상과 모델을 쓰는 방법은 [docs/04-video-demo.md](docs/04-video-demo.md)에 있습니다.
+화재·연기 모델은 아직 학습하지 않았으므로, 모의 실행의 검출 결과는 미리 정한 시간표입니다.
+
+## 단계별 설명 문서
+1. [연기 확산 예측과 AI 경로 탐색](docs/01-smoke-forecast-routing.md)
+2. [미관측 구역 보간](docs/02-unobserved-interpolation.md)
+3. [다중 프레임 화재 판정](docs/03-fire-confirmation.md)
+4. [녹화 영상 시연 모드](docs/04-video-demo.md)
+5. [모델 학습과 ONNX 내보내기](docs/05-model-training.md)
+6. [한국어·영어 음성 안내](docs/06-voice-guidance.md)
 
 ## 4. FastAPI 백엔드 (로컬에서 실행)
 

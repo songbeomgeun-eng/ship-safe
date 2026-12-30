@@ -21,6 +21,7 @@ import time
 from camera_monitor import CameraMonitor, Snapshot
 from detector import DeepxDetector, Detector, Frame, OnnxDetector, ScriptedDetector
 from ship_layout import ShipGraph
+from voice_guide import LANGUAGES, Announcer, VoicePlayer, render_text
 from video_source import simulated_frames, video_frames
 
 EVALUATE_EVERY_S = 1.0      # 상태 변화가 없어도 연기 농도 변화를 반영해 다시 계산하는 주기
@@ -30,10 +31,11 @@ STATE_KO = {"NORMAL": "정상", "SUSPECT": "화재 의심", "CONFIRMED": "화재
 
 def run(monitor: CameraMonitor, sources: Dict[str, Iterator[Frame]], detector: Detector,
         acks: List[Tuple[str, float]] = (), realtime: bool = False) -> Iterator[Tuple[float, List[str], Snapshot]]:
-    """모든 카메라의 프레임을 시간순으로 처리하고, 판정이나 경로가 바뀔 때마다
+    """모든 카메라의 프레임을 시간순으로 처리하고, 판정·경로·안내가 바뀔 때마다
     (시각, 바뀐 내용, 전체 상태)를 내보낸다. 처음 상태는 항상 한 번 내보낸다."""
     acks = sorted(acks, key=lambda a: a[1])
     names = monitor.graph.nodes
+    announcer = Announcer(monitor.graph)
     prev: Optional[Snapshot] = None
     next_eval = 0.0
     ended: List[str] = []
@@ -77,8 +79,9 @@ def run(monitor: CameraMonitor, sources: Dict[str, Iterator[Frame]], detector: D
         path = now.route.path if now.route else None
         if prev is None or path != (prev.route.path if prev.route else None):
             notes.append("경로: " + (" → ".join(path) if path else "없음"))
+        now.guidance = announcer.update(frame.t, now.fires, "SUSPECT" in now.states.values(), now.route)
         prev = now
-        if notes:
+        if notes or now.guidance:
             yield frame.t, notes, now
 
 
@@ -114,7 +117,9 @@ def main(argv: Optional[List[str]] = None) -> None:
     p.add_argument("--ack", action="append", default=[], type=lambda s: _pair(s, "@"),
                    metavar="구역@초", help="담당자가 화재 해제를 누르는 시각")
     p.add_argument("--realtime", action="store_true", help="영상 속도에 맞춰 실행")
+    p.add_argument("--voice", action="store_true", help="음성 안내 재생 (--realtime 포함, tools/make_voice.py 먼저 실행)")
     a = p.parse_args(argv)
+    player = VoicePlayer() if a.voice else None
 
     script = None
     if a.detector == "scripted":
@@ -137,9 +142,17 @@ def main(argv: Optional[List[str]] = None) -> None:
     acks = [(c, float(t)) for c, t in a.ack] or [(x["camera"], x["at"]) for x in (script or {}).get("acks", [])]
 
     monitor = CameraMonitor(ShipGraph(), list(sources), a.position)
-    for t, notes, _ in run(monitor, sources, detector, acks, a.realtime):
+    for t, notes, snap in run(monitor, sources, detector, acks, a.realtime or a.voice):
         for i, note in enumerate(notes):
             print(f"{t:6.1f}s  {note}" if i == 0 else f"{'':9}{note}")
+        if snap.guidance:
+            for lang in LANGUAGES:
+                print(f"{'':9}음성({lang}): {render_text(snap.guidance, lang)}")
+            if player:
+                player.play(snap.guidance)
+    if player:
+        player.wait()
+        player.close()
 
 
 if __name__ == "__main__":

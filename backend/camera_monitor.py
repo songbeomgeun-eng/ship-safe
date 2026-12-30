@@ -50,6 +50,7 @@ class Snapshot:
     route: Optional[RouteResult]
     diagnosis: Optional[NoRouteDiagnosis]
     fires: List[str]
+    guidance: Optional[List[List[str]]] = None      # 이 시점에 새로 말할 음성 안내 (voice_guide의 구문 키)
 
 
 class CameraMonitor:
